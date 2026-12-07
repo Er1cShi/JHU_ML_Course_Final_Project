@@ -44,6 +44,7 @@ src/
   robust_alpha.py     E6 (minimax alpha for an interval of test correlations)
   group_dro.py        E7 (Group DRO baseline)
   waterbirds.py       E8 (Waterbirds real photos: best-dial rule with frozen ResNet-50 features)
+  waterbirds_dro.py   E8b (Group DRO on the same Waterbirds features, for comparison)
   analysis.py         summary tables, paired bootstrap CIs, figures 1-6
 results/              CSV outputs (results.csv, e3_alpha.csv, e4_mnist.csv, e5_multi.csv, e6_robust.csv, e7_group_dro.csv, summaries)
 figures/              fig1-fig6
@@ -71,6 +72,7 @@ python src/group_dro.py            # E7 -> results/e7_group_dro.csv (~4 min)
 # and ResNet-50 ImageNet weights:
 python src/waterbirds.py --extract PATH/TO/waterbirds --weights resnet50-0676ba61.pth   # ~10 min -> data/
 python src/waterbirds.py            # E8 -> results/e8_*.csv (~11 min); add --pca K for K-dim features
+python src/waterbirds_dro.py        # E8b Group DRO -> results/e8_group_dro*.csv (~4 min)
 python src/analysis.py             # tables + figures/ (~40 s)
 ```
 
