@@ -245,6 +245,37 @@ def fig_mnist(e4):
     save(fig, "fig6_mnist")
 
 
+def fig_multi(e5):
+    """E5: two shortcuts, only A1 reweighted. Lines: population linear-logistic theory; points: measured."""
+    from multi_shortcut import acc_linear2, linear_population_coef2, test_envs
+
+    env_style = {"id": ("In-distribution", "#2a78d6"), "A1_flipped": ("Known shortcut $A_1$ flipped", "#eb6834"),
+                 "A2_flipped": ("Hidden shortcut $A_2$ flipped", "#7a3db8")}
+    s = e5.groupby(["p1", "p2", "method", "alpha", "env"]).acc.agg(["mean", "std"]).reset_index()
+    fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.7), sharey=True)
+    for ax, p2 in zip(axes, sorted(e5.p2.unique())):
+        p1 = 0.95
+        envs = test_envs(p1, p2)
+        grid = np.linspace(0, alpha_max(p1) * 0.995, 80)
+        for env, (lab, col) in env_style.items():
+            q1, q2 = envs[env]
+            ax.plot(grid, [acc_linear2(linear_population_coef2(p_alpha(p1, a), p2, 300_000), q1, q2) for a in grid],
+                    color=col, lw=1.6, label=lab)
+            m = s[(s.p2 == p2) & (s.method == "A1_only") & (s.env == env)]
+            ax.errorbar(m.alpha, m["mean"], yerr=m["std"], fmt="o", ms=3.5, color=col, mec="white", mew=0.5,
+                        capsize=1.5, zorder=3)
+        ax.axhline(Phi(1), color=MUTED, ls=":", lw=1, label="Both shortcuts balanced (oracle)")
+        ax.axvline(1, color="#c9c8c3", ls="--", lw=0.8)
+        ax.set_title(f"known $p_1={p1}$, hidden $p_2={p2}$")
+        ax.set_xlabel("reweighting strength $\\alpha$ on the known shortcut")
+        ax.set_ylim(0.1, 1.0)
+    axes[0].set_ylabel("test accuracy")
+    axes[0].legend(frameon=False, fontsize=7, loc="lower center", ncol=4, bbox_to_anchor=(1.05, 1.1))
+    fig.text(0.5, -0.12, "lines: closed-form prediction in the world $(p_{1,\\alpha}, p_2)$;  points: measured, "
+             "mean $\\pm$ sd over 10 seeds, $n=8000$", ha="center", color=MUTED, fontsize=7)
+    save(fig, "fig7_multi_shortcut")
+
+
 def main():
     df = pd.read_csv(RES / "results.csv")
     summ = tables(df)
@@ -258,6 +289,8 @@ def main():
         fig_frontier(e3)
     if (RES / "e4_mnist.csv").exists():
         fig_mnist(pd.read_csv(RES / "e4_mnist.csv"))
+    if (RES / "e5_multi.csv").exists():
+        fig_multi(pd.read_csv(RES / "e5_multi.csv"))
     err = (summ.acc_mean - summ.theory_acc).abs()
     print(f"settings: {len(summ)}; |measured - theory| mean {err.mean():.4f}, max {err.max():.4f}")
     print("wrote results/summary.csv, results/paired_diffs.csv, figures/fig1-4")
