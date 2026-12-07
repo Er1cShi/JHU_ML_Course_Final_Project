@@ -105,13 +105,14 @@ tb(s, "light square", { x: 3.95, y: 2.45, w: 1.9, h: 0.4, fontSize: 17, bold: tr
 tb(s, "label 1", { x: M, y: 3.4, w: 1.2, h: 0.45, fontSize: 18, bold: true });
 tb(s, "label 0", { x: M, y: 5.35, w: 1.2, h: 0.45, fontSize: 18, bold: true });
 card(s, 6.3, 1.95, 6.43, 4.85, "EEF1F5", "motivation card");
-tb(s, [{ text: "In training", options: { bold: true, breakLine: true } },
-  { text: "the square matches the label ", options: {} }, { text: "95%", options: { bold: true, color: C.accent4 } }, { text: " of the time; the digit only ", options: {} }, { text: "75%", options: { bold: true, color: C.accent5 } }, { text: " (we flipped 25% of labels on purpose).", options: {} }],
-  { x: 6.65, y: 2.2, w: 5.8, h: 1.6, fontSize: 22 });
-tb(s, [{ text: "At test time", options: { bold: true, breakLine: true } }, { text: "we swap the square colors. A normally trained CNN:" }], { x: 6.65, y: 3.85, w: 5.8, h: 1.0, fontSize: 22 });
+tb(s, "In training, guessing the label from…", { x: 6.65, y: 2.2, w: 5.8, h: 0.5, fontSize: 22, bold: true });
+tb(s, [{ text: "the square → ", options: {} }, { text: "95% correct", options: { bold: true, color: C.accent4 } }], { x: 6.65, y: 2.72, w: 5.8, h: 0.45, fontSize: 22 });
+tb(s, [{ text: "the digit → ", options: {} }, { text: "75% correct", options: { bold: true, color: C.accent5 } }], { x: 6.65, y: 3.17, w: 5.8, h: 0.45, fontSize: 22 });
+tb(s, "(we mislabeled 25% of images on purpose)", { x: 6.65, y: 3.62, w: 5.8, h: 0.35, fontSize: 15, color: C.text2 });
+tb(s, [{ text: "At test time", options: { bold: true, breakLine: true } }, { text: "we swap the square colors. A normal CNN:" }], { x: 6.65, y: 4.1, w: 5.8, h: 0.8, fontSize: 22 });
 tb(s, "95% → 10%", { x: 6.65, y: 4.85, w: 5.8, h: 0.95, fontSize: 56, bold: true, color: C.accent4 });
 tb(s, [{ text: "Shortcut", options: { bold: true } }, { text: " = a feature that predicts the label in training but not after deployment." }], { x: 6.65, y: 5.85, w: 5.8, h: 0.85, fontSize: 18, color: C.text2 });
-s.addNotes("(about 50 s) Here is the problem. These are MNIST zeros and ones, and we added a small square in the corner. On the left are the four kinds of training images. A one with a dark square and a zero with a light square are common, 95 percent together; the other two combinations are rare. So the square alone predicts the label 95 percent of the time. The digit itself only matches the label 75 percent of the time, because we flipped a quarter of the labels. So for the model, the square is the easier and more reliable cue. A normally trained CNN learns the square. When we swap the square colors at test time, accuracy drops from 95 to 10 percent. A feature like this, which works in training but not after deployment, is called a shortcut.");
+s.addNotes("(about 50 s) Here is the problem. These are MNIST zeros and ones, and we added a small square in the corner. On the left are the four kinds of training images. A one with a dark square and a zero with a light square are common, 95 percent together; the other two combinations are rare. So the square alone predicts the label 95 percent of the time. If you guess the label from the digit, you are right only 75 percent of the time, because we deliberately mislabeled a quarter of the images. So for the model, the square is both easier to see and more reliable than the digit. A normally trained CNN learns the square. When we swap the square colors at test time, accuracy drops from 95 to 10 percent. A feature like this, which works in training but not after deployment, is called a shortcut.");
 
 // 3 questions + toy model
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
