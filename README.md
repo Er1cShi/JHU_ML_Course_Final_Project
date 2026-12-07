@@ -42,8 +42,9 @@ src/
   mnist_shortcut.py   E4 (MNIST, needs torch; downloads MNIST to data/mnist)
   multi_shortcut.py   E5 (two shortcuts, only one reweighted)
   robust_alpha.py     E6 (minimax alpha for an interval of test correlations)
+  group_dro.py        E7 (Group DRO baseline)
   analysis.py         summary tables, paired bootstrap CIs, figures 1-6
-results/              CSV outputs (results.csv, e3_alpha.csv, e4_mnist.csv, e5_multi.csv, e6_robust.csv, summaries)
+results/              CSV outputs (results.csv, e3_alpha.csv, e4_mnist.csv, e5_multi.csv, e6_robust.csv, e7_group_dro.csv, summaries)
 figures/              fig1-fig6
 ```
 
@@ -64,6 +65,7 @@ python src/run_experiments.py --e3 # E3 -> results/e3_alpha.csv (~1-2 min)
 python src/mnist_shortcut.py       # E4 -> results/e4_mnist.csv (~4 min on CPU)
 python src/multi_shortcut.py       # E5 -> results/e5_multi.csv (~20 s)
 python src/robust_alpha.py         # E6 -> results/e6_robust.csv (~20 s)
+python src/group_dro.py            # E7 -> results/e7_group_dro.csv (~4 min)
 python src/analysis.py             # tables + figures/ (~40 s)
 ```
 

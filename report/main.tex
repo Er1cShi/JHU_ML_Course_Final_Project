@@ -143,6 +143,9 @@ for 10 seeds.
 features \cite{pedregosa2011sklearn}, with $C\in\{0.01,0.1,1,10,100\}$ chosen by validation log loss
 and threshold $0.5$. \textbf{ERM} uses unit weights. \textbf{Group balanced (GB)} uses weight
 $n/(4n_g)$ for an example in group $g=(Y,A)$, so each of the four groups carries total weight $n/4$.
+\textbf{Group DRO} \cite{sagawa2020dro} minimizes the largest group loss
+$\max_g \hat R_g(\theta)+\|w\|^2/(2Cn)$ with the online algorithm of \citet{sagawa2020dro} (full batch,
+group step size $0.01$), and selects $C$ by worst-group validation log loss.
 \textbf{Stable only} uses $X_s$ alone and serves as a reference that knows which feature is stable.
 For E3 we interpolate,
 \begin{equation}
@@ -230,6 +233,10 @@ endpoint, and $\Acc(r,q_{\mathrm{hi}})-\Acc(r,q_{\mathrm{lo}})$ has the sign of 
 rule is to move the training world to the point of the interval closest to ``shortcut useless''.
 This gives a reason for the popularity of $\alpha=1$: it is the right choice whenever the
 direction of the shift is unknown, and the gain from tuning is limited to $\Acc(r^*,r^*)-\Phi(1)$.
+The same model predicts Group DRO without running it: the majority-group loss decreases and the
+minority-group loss increases in the shortcut weight, and they are equal when it is zero, so the
+minimax solution ignores $x_z$ and lands on the GB point, $\Phi(1)$ in every environment
+(\cref{app:proofs}).
 
 \paragraph{Two shortcuts, one known.} Add a second attribute $A_2$ with $P(A_2=Y)=p_2$ and feature
 $X_{z_2}=A_2+\sigma\varepsilon_{z_2}$, independent of $A_1$ (the original $A$, with $p_1=p$) given $Y$.
@@ -263,7 +270,9 @@ environment decreases monotonically on $\alpha\in[0,1]$.
 
 \Cref{tab:e1} reports $n=8000$; the predictions use the population logistic minimizer
 (\cref{app:linear}). ERM matches the theory in every cell, GB and stable-only both sit at $\Phi(1)$,
-and worst-group accuracy of ERM falls to $0.29$ at $p=0.95$. Paired over seeds at $p=0.95$, GB
+and worst-group accuracy of ERM falls to $0.29$ at $p=0.95$. Group DRO (E7) lands on the same
+point as GB, as predicted: its learned shortcut weight is within $0.015$ of zero at $n=8000$ and its
+accuracy differs from $\Phi(1)$ by $0.0016$ on average over all 27 cells (maximum $0.011$, at $n=500$). Paired over seeds at $p=0.95$, GB
 minus ERM is $-0.115$ ID (95\% bootstrap CI $[-0.119,-0.111]$) and $+0.454$ in the reversed
 environment ($[0.445, 0.464]$).
 
@@ -279,10 +288,13 @@ environment ($[0.445, 0.464]$).
     \midrule
     0.60 & ERM & $.846\pm.004$ [.846] & $.836\pm.002$ [.837] & $.797\pm.005$ [.799] & .781 \\
          & GB  & $.842\pm.004$ [.841] & $.842\pm.003$ [.841] & $.840\pm.005$ [.841] & .832 \\
+         & DRO & $.842\pm.004$ [.841] & $.842\pm.003$ [.841] & $.840\pm.005$ [.841] & .832 \\
     0.80 & ERM & $.885\pm.003$ [.886] & $.787\pm.004$ [.790] & $.659\pm.006$ [.660] & .615 \\
          & GB  & $.840\pm.004$ [.841] & $.842\pm.003$ [.841] & $.840\pm.004$ [.841] & .830 \\
+         & DRO & $.841\pm.004$ [.841] & $.842\pm.003$ [.841] & $.840\pm.004$ [.841] & .829 \\
     0.95 & ERM & $.958\pm.002$ [.958] & $.654\pm.011$ [.660] & $.386\pm.014$ [.394] & .293 \\
          & GB  & $.842\pm.007$ [.841] & $.842\pm.003$ [.841] & $.840\pm.008$ [.841] & .823 \\
+         & DRO & $.843\pm.007$ [.841] & $.842\pm.003$ [.841] & $.840\pm.009$ [.841] & .822 \\
     \midrule
     all  & Stable only & $.841\pm.004$ & $.842\pm.003$ & $.841\pm.004$ & .824 \\
     \bottomrule
@@ -293,7 +305,7 @@ environment ($[0.445, 0.464]$).
 $0.371$, $0.392$ and $0.386$ at $n=500$, $2000$ and $8000$: the standard deviation over seeds shrinks
 from $0.051$ to $0.014$, but the mean stays at the predicted $0.394$. The learned shortcut weight
 (\cref{app:extra}, \cref{fig:coef}) is already close to its population value at $n=500$.
-\Cref{fig:surface} (right) compares all 81 (method, $p$, $n$, environment) cells with the prediction:
+\Cref{fig:surface} (right, \cref{app:extra}) compares all 81 (method, $p$, $n$, environment) cells with the prediction:
 the mean absolute gap is $0.0018$ and the largest is $0.023$, at $n=500$.
 
 \begin{figure}[t]
@@ -304,13 +316,7 @@ the mean absolute gap is $0.0018$ and the largest is $0.023$, at $n=500$.
   \label{fig:n}
 \end{figure}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{fig2_theory_surface.pdf}
-  \caption{Left: predicted ERM accuracy over training and test correlation; below the orange curve,
-  balancing beats ERM. Right: measured versus predicted accuracy for all 81 settings.}
-  \label{fig:surface}
-\end{figure}
+
 
 \subsection{E3: the reweighting frontier}
 
@@ -424,8 +430,8 @@ group labels it uses: reweighting moves the labeled shortcut and nothing else (\
 independent features and a known test correlation (or interval) for $\alpha^*$ and $\alpha_{\mathrm{mm}}$; real spurious attributes are rarely
 all of these. The Gaussian model is chosen so the predictions are exact, which limits external
 validity. E4 tests one image construction, one architecture and 3 seeds, and its prediction is
-qualitative near the switching points. We did not compare with Group DRO \cite{sagawa2020dro} or
-with methods that infer groups. Uncertainty intervals reflect seed variation in this simulation only.
+qualitative near the switching points. Group DRO is compared only in the synthetic model, and we did not
+compare with methods that infer groups or need several training environments such as IRM \cite{arjovsky2019irm}. Uncertainty intervals reflect seed variation in this simulation only.
 
 \section{Conclusion}
 In a model where the answer can be computed, the two common remedies for shortcut learning behave
@@ -521,6 +527,15 @@ value $\Phi(1)=\Acc(\tfrac12,\tfrac12)$, otherwise the side containing the inter
 $r^*$ the endpoint nearest $\tfrac12$, is at least $\Acc(\tfrac12,r^*)=\Phi(1)$, the best value on the other side. The prior case follows from
 linearity in $q$ and \cref{cor:alpha}. \hfill$\square$
 
+\paragraph{Group DRO in the population.} With $\beta=(b_0,b_s,b_z)$ and labels balanced, the
+majority groups $(A=Y)$ have loss $L_+(\beta)=\E\,\ell\big(Y(b_0+b_sX_s+b_zX_z)\big)$ with $X_z\approx Y$,
+and the minority groups have $L_-(\beta)$ with $X_z\approx -Y$. By the symmetry $X_z\mapsto -X_z$,
+$L_-(b_0,b_s,b_z)=L_+(b_0,b_s,-b_z)$, and $L_+$ is decreasing in $b_z$ near the optimum (the
+shortcut helps the majority). The objective $\max\{L_+,L_-\}$ is convex and symmetric in $b_z$, so
+a minimizer has $b_z=0$, where both group losses equal the stable-only loss; its accuracy is
+$\Phi(1)$ in every environment. The penalty $\|w\|^2$ is symmetric in $b_z$ and does not change this.
+\hfill$\square$
+
 \paragraph{Proof of \cref{prop:two}.} The weights depend only on the $(Y,A_1)$ cell, so the
 argument of \cref{prop:reweight} applies to the cell masses and gives $P_w(A_1=Y)=p_{1,\alpha}$ with
 labels balanced. Within a cell, $(X_s,A_2,X_{z_2})$ has the same law as in the training environment
@@ -574,6 +589,14 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 
 \begin{figure}[h]
   \centering
+  \includegraphics[width=\linewidth]{fig2_theory_surface.pdf}
+  \caption{Left: predicted ERM accuracy over training and test correlation; below the orange curve,
+  balancing beats ERM. Right: measured versus predicted accuracy for all 81 settings.}
+  \label{fig:surface}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
   \includegraphics[width=0.62\linewidth]{fig8_robust_alpha.pdf}
   \caption{E6: worst-case accuracy over an interval of test correlations against $\alpha$ ($p=0.95$).
   Dotted lines: $\alpha_{\mathrm{mm}}$ from \cref{cor:minimax}; it is $1$ (group balancing) only for
@@ -592,7 +615,7 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 $10^{-6}$, at most 1000 iterations); all 1350 candidate fits in E1 and all E3 fits converged.
 Standardization is fitted on training data only. Seeds 0--9 index the training pool, validation and
 test sets; smaller training sets are prefixes of the pool. Bootstrap intervals resample the 10 seed-level
-paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each on a laptop CPU; E4 takes
+paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each, E7 (Group DRO) about 4\,min on a laptop CPU; E4 takes
 about 4\,min.
 
 \end{document}
