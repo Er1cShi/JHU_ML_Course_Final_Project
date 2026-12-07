@@ -42,10 +42,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink);cursor:pointer}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}.dial{grid-template-columns:minmax(0,1fr)}}
 </style>
 
-</head><body>
 <div class="band">
   <h1>Turn the reweighting dial</h1>
-  <p class="sub">Training data has the shortcut agreeing with the label p = 95% of the time. The dial α gives rare examples (shortcut wrong) more weight. Watch the reweighted “world” and both test accuracies change.</p>
+  <p class="sub">Training data has the shortcut agreeing with the label p = 95% of the time. The dial α gives rare examples (shortcut wrong) more weight. Watch how often the shortcut matches the label after reweighting, and how accurate the model is on two kinds of test data.</p>
   <div class="grid">
     <div class="fig" id="fig" aria-label="Accuracy against the dial alpha"></div>
     <div class="side">
@@ -57,11 +56,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink);cursor:pointer}
         <div class="weights" id="wts"></div>
       </div>
       <div class="card">
-        <div class="lab">Accuracy on the normal test set (p = 0.95)</div>
+        <div class="lab">Accuracy on test data like training (the shortcut still matches the label 95% of the time)</div>
         <div class="big" id="accN" style="color:var(--blue)">96%</div>
       </div>
       <div class="card">
-        <div class="lab">Accuracy when the shortcut is flipped (p = 0.1)</div>
+        <div class="lab">Accuracy on test data with the shortcut reversed (it now points to the wrong label 90% of the time)</div>
         <div class="big" id="accF" style="color:var(--amber)">39%</div>
       </div>
     </div>
@@ -106,8 +105,8 @@ const draw = () => {
   const an = acc(pAlpha(A), P), af = acc(pAlpha(A), QF);
   g += `<line x1="${X(A)}" x2="${X(A)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink)" stroke-width="2"/>`;
   g += `<circle cx="${X(A)}" cy="${Y(an)}" r="8" fill="var(--blue)"/><circle cx="${X(A)}" cy="${Y(af)}" r="8" fill="var(--amber)"/>`;
-  g += `<text x="${X(0.05)}" y="${Y(acc(P, P)) - 12}" style="fill:var(--blue);font-weight:600">normal test</text>`;
-  g += `<text x="${X(0.12)}" y="${Y(acc(P, QF)) + 6}" style="fill:var(--amber);font-weight:600">flipped test</text>`;
+  g += `<text x="${X(0.05)}" y="${Y(acc(P, P)) - 12}" style="fill:var(--blue);font-weight:600">test like training</text>`;
+  g += `<text x="${X(0.12)}" y="${Y(acc(P, QF)) + 6}" style="fill:var(--amber);font-weight:600">shortcut reversed</text>`;
   fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
 };
 const update = a => {
@@ -129,4 +128,3 @@ const ro = new ResizeObserver(draw); ro.observe(fig);
 update(0);
 }
 </script>
-</body></html>
