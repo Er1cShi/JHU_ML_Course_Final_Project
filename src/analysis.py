@@ -276,6 +276,32 @@ def fig_multi(e5):
     save(fig, "fig7_multi_shortcut")
 
 
+def fig_robust(e6s):
+    """E6: worst-case accuracy over an interval of test correlations, against alpha."""
+    from robust_alpha import INTERVALS, P, alpha_minimax, linear_population_coef as lpc
+
+    cols = ["#7a3db8", "#eb6834", "#2a78d6"]
+    fig, ax = plt.subplots(figsize=(4.6, 2.7))
+    grid = np.linspace(0, alpha_max(P) * 0.99, 60)
+    pops = {a: lpc(p_alpha(P, a), n_mc=200_000) for a in grid}
+    for col, (name, (lo, hi)) in zip(cols, INTERVALS.items()):
+        ax.plot(grid, [min(acc_linear(*pops[a], lo), acc_linear(*pops[a], hi)) for a in grid], color=col, lw=1.6,
+                label=f"$q\\in[{lo}, {hi}]$")
+        m = e6s[e6s.interval == name]
+        ax.errorbar(m.alpha, m["mean"], yerr=m["std"], fmt="o", ms=2.8, color=col, mec="white", mew=0.4,
+                    capsize=1.2, zorder=3)
+        am = alpha_minimax(P, lo, hi)
+        ax.axvline(am, color=col, ls=":", lw=1)
+    ax.axvline(1, color="#c9c8c3", ls="--", lw=0.8)
+    ax.set_ylim(0.3, 0.9)
+    ax.set_xlabel("reweighting strength $\\alpha$  (0 = ERM, 1 = group balanced)")
+    ax.set_ylabel("worst-case test accuracy")
+    ax.legend(frameon=False, fontsize=7, loc="lower center", ncol=3, bbox_to_anchor=(0.5, 1.0))
+    fig.text(0.5, -0.1, "lines: prediction; points: measured worst case over the two interval ends, mean $\\pm$ sd "
+             "(10 seeds); dotted: $\\alpha_{mm}$", ha="center", color=MUTED, fontsize=7)
+    save(fig, "fig8_robust_alpha")
+
+
 def main():
     df = pd.read_csv(RES / "results.csv")
     summ = tables(df)
@@ -291,6 +317,8 @@ def main():
         fig_mnist(pd.read_csv(RES / "e4_mnist.csv"))
     if (RES / "e5_multi.csv").exists():
         fig_multi(pd.read_csv(RES / "e5_multi.csv"))
+    if (RES / "e6_summary.csv").exists():
+        fig_robust(pd.read_csv(RES / "e6_summary.csv"))
     err = (summ.acc_mean - summ.theory_acc).abs()
     print(f"settings: {len(summ)}; |measured - theory| mean {err.mean():.4f}, max {err.max():.4f}")
     print("wrote results/summary.csv, results/paired_diffs.csv, figures/fig1-4")

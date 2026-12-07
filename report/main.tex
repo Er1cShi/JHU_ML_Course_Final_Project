@@ -88,6 +88,9 @@ check one prediction on images.
   \item An extension to two shortcuts of which only one is labeled (\cref{prop:two}, E5): fixing the
         known shortcut does not change the weight on the hidden one, yet makes the model more
         fragile to it, a closed-form instance of the ``whac-a-mole'' effect of \citet{li2023whac}.
+  \item A minimax rule for an uncertain test environment (\cref{cor:minimax}, E6): move the
+        training world to the point of the interval nearest $p=\tfrac12$; group balancing is
+        minimax exactly when the direction of the shift is unknown.
 \end{enumerate}
 
 \section{Related work}
@@ -211,6 +214,22 @@ $\alpha\mapsto\big(\Acc(p_\alpha,p),\,\Acc(p_\alpha,q)\big)$.
 \Cref{cor:alpha} is importance weighting \cite{shimodaira2000} written in group form; what the
 model adds is that every point on the frontier has a closed form, and that \emph{over-balancing}
 ($\alpha>1$) is the correct choice when the shortcut is expected to reverse.
+
+\begin{corollary}[Choosing $\alpha$ when $q$ is only known to lie in an interval]
+\label{cor:minimax}
+Let $q\in[q_{\mathrm{lo}},q_{\mathrm{hi}}]\subseteq[0,p]$ be unknown. The worst-case accuracy
+$\min_{q}\Acc(p_\alpha,q)$ is maximized at $p_\alpha=r^*$ with
+$r^*=\min\{\max\{\tfrac12,q_{\mathrm{lo}}\},q_{\mathrm{hi}}\}$, i.e.\
+$\alpha_{\mathrm{mm}}=(p-r^*)/(p-\tfrac12)$, and the minimax value is $\Acc(r^*,r^*)$. In particular,
+group balancing ($\alpha=1$) is minimax exactly when the interval contains $\tfrac12$. If instead $q$
+has a prior, the expected accuracy is $\Acc(p_\alpha,\E q)$, maximized by \cref{cor:alpha} at $q=\E q$.
+\end{corollary}
+
+The proof (\cref{app:proofs}) uses two facts: $\Acc(r,q)$ is linear in $q$, so the worst case is an
+endpoint, and $\Acc(r,q_{\mathrm{hi}})-\Acc(r,q_{\mathrm{lo}})$ has the sign of $r-\tfrac12$. The
+rule is to move the training world to the point of the interval closest to ``shortcut useless''.
+This gives a reason for the popularity of $\alpha=1$: it is the right choice whenever the
+direction of the shift is unknown, and the gain from tuning is limited to $\Acc(r^*,r^*)-\Phi(1)$.
 
 \paragraph{Two shortcuts, one known.} Add a second attribute $A_2$ with $P(A_2=Y)=p_2$ and feature
 $X_{z_2}=A_2+\sigma\varepsilon_{z_2}$, independent of $A_1$ (the original $A$, with $p_1=p$) given $Y$.
@@ -381,6 +400,15 @@ Only the oracle, which needs labels for both shortcuts, reaches $\Phi(1)=0.841$ 
   \label{fig:multi}
 \end{figure}
 
+\subsection{E6: choosing $\alpha$ under an uncertain test environment}
+
+At $p=0.95$, $n=8000$, we train on an $\alpha$ grid of step $0.1$ plus the three $\alpha_{\mathrm{mm}}$
+values (10 seeds) and measure the worst case over the two ends of $q\in[0.1,0.4]$, $[0.3,0.7]$ and
+$[0.7,0.95]$ (\cref{fig:robust} in \cref{app:extra}). On the grid, the measured best $\alpha$ coincides with
+$\alpha_{\mathrm{mm}}=1.22$, $1.00$ and $0.56$, with worst-case accuracy $0.845$, $0.838$ and $0.860$
+(predicted $0.846$, $0.841$, $0.861$). ERM's worst case is $0.385$, $0.522$ and $0.791$, and GB's is
+$0.838$ in all three; the mean gap to the prediction over all cells is $0.0025$ (maximum $0.009$).
+
 \section{Discussion and limitations}
 \label{sec:discussion}
 
@@ -393,7 +421,7 @@ is optimal only for $p_{\text{test}}=0.5$. With several shortcuts, a fix is only
 group labels it uses: reweighting moves the labeled shortcut and nothing else (\cref{prop:two}).
 
 \paragraph{Limitations.} The theory assumes group labels for the shortcuts that are fixed, binary attributes, conditionally
-independent features and a known test correlation for $\alpha^*$; real spurious attributes are rarely
+independent features and a known test correlation (or interval) for $\alpha^*$ and $\alpha_{\mathrm{mm}}$; real spurious attributes are rarely
 all of these. The Gaussian model is chosen so the predictions are exact, which limits external
 validity. E4 tests one image construction, one architecture and 3 seeds, and its prediction is
 qualitative near the switching points. We did not compare with Group DRO \cite{sagawa2020dro} or
@@ -402,7 +430,8 @@ with methods that infer groups. Uncertainty intervals reflect seed variation in 
 \section{Conclusion}
 In a model where the answer can be computed, the two common remedies for shortcut learning behave
 very differently: more data does not change OOD accuracy at all, while group reweighting moves the
-model along a closed-form frontier whose optimal point depends on the test environment. The same
+model along a closed-form frontier whose optimal point depends on the test environment; when only a range of test environments is known, the
+best point is the one nearest to a useless shortcut. The same
 identity predicts where a CNN on MNIST switches cues, and why fixing one labeled shortcut can make a
 model more fragile to an unlabeled one.
 
@@ -478,6 +507,20 @@ training distribution is then the test distribution, so the weighted population 
 equals its test risk, and its minimizer over a class containing the Bayes rule is the Bayes rule of
 environment $q$, with accuracy $\Acc(q,q)$ by \cref{prop:bayes}. \hfill$\square$
 
+\paragraph{Proof of \cref{cor:minimax}.} Write $r=p_\alpha$ and $c=c_r$. By \eqref{eq:acc},
+$\Acc(r,q)$ is linear in $q$, so $\min_q\Acc(r,q)$ is attained at $q_{\mathrm{lo}}$ or $q_{\mathrm{hi}}$, and
+$\Acc(r,q_{\mathrm{hi}})-\Acc(r,q_{\mathrm{lo}})=(q_{\mathrm{hi}}-q_{\mathrm{lo}})\big(\Phi(1+\tfrac c2)-\Phi(1-\tfrac c2)\big)$
+has the sign of $c$, i.e.\ of $r-\tfrac12$. Hence the worst case is $\Acc(r,q_{\mathrm{lo}})$ for
+$r\ge\tfrac12$ and $\Acc(r,q_{\mathrm{hi}})$ for $r\le\tfrac12$. For fixed $q$,
+$\partial_c\Acc=\tfrac12\big(q\,\phi(1+\tfrac c2)-(1-q)\,\phi(1-\tfrac c2)\big)$, and since
+$\phi(1-\tfrac c2)/\phi(1+\tfrac c2)=e^{c}$ this is positive for $c<c_q$ and negative for $c>c_q$:
+$\Acc(\cdot,q)$ is unimodal in $r$ with maximum at $r=q$. On $r\ge\tfrac12$ the worst case is
+therefore maximized at $r=\max\{\tfrac12,q_{\mathrm{lo}}\}$ and on $r\le\tfrac12$ at
+$r=\min\{\tfrac12,q_{\mathrm{hi}}\}$; if the interval contains $\tfrac12$ both give $r=\tfrac12$ with
+value $\Phi(1)=\Acc(\tfrac12,\tfrac12)$, otherwise the side containing the interval wins, because its best value $\Acc(r^*,r^*)$, with
+$r^*$ the endpoint nearest $\tfrac12$, is at least $\Acc(\tfrac12,r^*)=\Phi(1)$, the best value on the other side. The prior case follows from
+linearity in $q$ and \cref{cor:alpha}. \hfill$\square$
+
 \paragraph{Proof of \cref{prop:two}.} The weights depend only on the $(Y,A_1)$ cell, so the
 argument of \cref{prop:reweight} applies to the cell masses and gives $P_w(A_1=Y)=p_{1,\alpha}$ with
 labels balanced. Within a cell, $(X_s,A_2,X_{z_2})$ has the same law as in the training environment
@@ -531,6 +574,15 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 
 \begin{figure}[h]
   \centering
+  \includegraphics[width=0.62\linewidth]{fig8_robust_alpha.pdf}
+  \caption{E6: worst-case accuracy over an interval of test correlations against $\alpha$ ($p=0.95$).
+  Dotted lines: $\alpha_{\mathrm{mm}}$ from \cref{cor:minimax}; it is $1$ (group balancing) only for
+  the interval that contains $\tfrac12$.}
+  \label{fig:robust}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
   \includegraphics[width=0.9\linewidth]{fig0_pipeline.pdf}
   \caption{Code structure. Each experiment writes a CSV; \texttt{analysis.py} produces all tables and
   figures.}
@@ -540,7 +592,7 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 $10^{-6}$, at most 1000 iterations); all 1350 candidate fits in E1 and all E3 fits converged.
 Standardization is fitted on training data only. Seeds 0--9 index the training pool, validation and
 test sets; smaller training sets are prefixes of the pool. Bootstrap intervals resample the 10 seed-level
-paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min and E5 about 20\,s on a laptop CPU; E4 takes
+paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each on a laptop CPU; E4 takes
 about 4\,min.
 
 \end{document}
