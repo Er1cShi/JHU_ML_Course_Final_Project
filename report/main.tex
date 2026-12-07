@@ -50,8 +50,10 @@ with correlation $p_\alpha=p-\alpha(p-\tfrac12)$; this gives the whole in-distri
 out-of-distribution trade-off in closed form and an optimal $\alpha^*=(p-p_{\text{test}})/(p-\tfrac12)$
 that can exceed one. Third, the model-selection step must use the same weights: selecting the
 regularization strength on an unweighted validation set raises the largest gap to the prediction
-from 0.013 to 0.059 at $n=8000$. Across 81 synthetic settings the measured accuracy differs from the prediction by
-0.0018 on average. On MNIST digits with a corner marker, a small CNN switches from the marker to
+from 0.013 to 0.059 at $n=8000$. Fourth, with a second, unlabeled shortcut the same identity shows that reweighting the known
+shortcut leaves the hidden one untouched and removes its counterweight: at $\alpha=1$, accuracy when
+the hidden shortcut flips falls from $0.92$ to $0.67$. Across 81 synthetic settings the measured
+accuracy differs from the prediction by 0.0018 on average. On MNIST digits with a corner marker, a small CNN switches from the marker to
 the digit near the reweighting strength predicted by the same identity.
 \end{abstract}
 
@@ -83,6 +85,9 @@ check one prediction on images.
         validation must be reweighted consistently.
   \item An image-level test on MNIST with a corner marker (E4), where the same identity predicts at
         which reweighting strength a CNN switches from the marker to the digit.
+  \item An extension to two shortcuts of which only one is labeled (\cref{prop:two}, E5): fixing the
+        known shortcut does not change the weight on the hidden one, yet makes the model more
+        fragile to it, a closed-form instance of the ``whac-a-mole'' effect of \citet{li2023whac}.
 \end{enumerate}
 
 \section{Related work}
@@ -98,7 +103,9 @@ even when an invariant predictor exists. Colored MNIST, introduced with invarian
 \cite{arjovsky2019irm}, combines label noise with a color cue; our MNIST variant follows this idea
 with a corner marker. Reweighting the training loss to match a target distribution is classical
 importance weighting \cite{shimodaira2000}; \citet{byrd2019importance} show its effect can vanish
-for separable data in deep networks. Our contribution is not a new method but an exact account of
+for separable data in deep networks. \citet{li2023whac} observe on image benchmarks that mitigating one shortcut can
+amplify reliance on others; our E5 gives an exact version of this effect in a model where its
+cause can be isolated. Our contribution is not a new method but an exact account of
 when these two simple remedies succeed, in a setting where every number can be predicted.
 
 \section{Setting}
@@ -204,6 +211,31 @@ $\alpha\mapsto\big(\Acc(p_\alpha,p),\,\Acc(p_\alpha,q)\big)$.
 \Cref{cor:alpha} is importance weighting \cite{shimodaira2000} written in group form; what the
 model adds is that every point on the frontier has a closed form, and that \emph{over-balancing}
 ($\alpha>1$) is the correct choice when the shortcut is expected to reverse.
+
+\paragraph{Two shortcuts, one known.} Add a second attribute $A_2$ with $P(A_2=Y)=p_2$ and feature
+$X_{z_2}=A_2+\sigma\varepsilon_{z_2}$, independent of $A_1$ (the original $A$, with $p_1=p$) given $Y$.
+Group labels exist only for $A_1$, so the weights \eqref{eq:walpha} use the four $(Y,A_1)$ groups.
+
+\begin{proposition}[Reweighting one shortcut leaves the other in place]
+\label{prop:two}
+Under the balance assumption of \cref{prop:reweight}, the $w(\alpha)$-weighted distribution is the
+two-shortcut environment $(p_{1,\alpha},\,p_2)$ with $p_{1,\alpha}=p_1-\alpha(p_1-\tfrac12)$. Its rule
+$\sign\big(2x_s+c_1\sign(x_{z_1})+c_2\sign(x_{z_2})\big)$, with $c_1=c_{p_{1,\alpha}}$ and
+$c_2=c_{p_2}$ unchanged, has accuracy in a test environment $(q_1,q_2)$
+\begin{equation}
+  \textstyle\sum_{s_1,s_2\in\{\pm1\}} \pi_{q_1}(s_1)\,\pi_{q_2}(s_2)\,
+  \Phi\!\big(1+\tfrac{s_1c_1+s_2c_2}{2}\big),\qquad \pi_q(1)=q,\ \pi_q(-1)=1-q,
+  \label{eq:acc2}
+\end{equation}
+up to the same $\Phi(-1/\sigma)$ error as \cref{prop:bayes}.
+\end{proposition}
+
+The weights rescale whole $(Y,A_1)$ cells, and inside a cell the law of $(X_s,A_2,X_{z_2})$ does not
+involve $A_1$, so reweighting cannot reach the hidden shortcut. It does, however, remove the term
+$c_1$ that used to outvote a flipped $A_2$: in a test environment where only $A_2$ flips, the
+pattern $(s_1,s_2)=(+1,-1)$ dominates and its accuracy $\Phi(1+(c_1-c_2)/2)$ falls as $c_1\to0$.
+Numerically, on a grid of $p_1,p_2\in[0.55,0.99]$ and $q_2\le\tfrac12$, accuracy in this
+environment decreases monotonically on $\alpha\in[0,1]$.
 
 \section{Experiments}
 \label{sec:experiments}
@@ -326,6 +358,29 @@ weights there.
   \label{fig:mnist}
 \end{figure}
 
+\subsection{E5: two shortcuts, only one labeled}
+
+We train logistic regression on $(X_s,X_{z_1},X_{z_2})$ with $p_1=0.95$, $p_2\in\{0.8,0.95\}$,
+$n=8000$, the $\alpha$ grid of E3 applied to the $(Y,A_1)$ groups, weighted validation, and 10 seeds,
+and test where neither, one or both shortcuts flip ($q=0.1$). As an oracle reference we also
+balance all eight $(Y,A_1,A_2)$ groups. Across the 90 (setting, $\alpha$, environment) cells the
+measured accuracy differs from the population prediction of \cref{prop:two} by $0.0035$ on average
+(maximum $0.018$; \cref{fig:multi}). Balancing the known shortcut works as intended for $A_1$:
+accuracy when $A_1$ flips rises from $0.53$ to $0.89$ ($p_2=0.8$). But accuracy when the hidden $A_2$
+flips falls from $0.92$ to $0.67$, and at $p_2=0.95$ from $0.81$ to $0.38$; at $\alpha^*$ it is
+$0.31$ and $0.19$. The learned weight on $X_{z_2}$ hardly moves (from $1.29$ to $1.25$ at $p_2=0.8$),
+so the loss is not amplified reliance on $A_2$ but the disappearance of the counterweight from $A_1$.
+Only the oracle, which needs labels for both shortcuts, reaches $\Phi(1)=0.841$ in every environment.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig7_multi_shortcut.pdf}
+  \caption{Two shortcuts, only $A_1$ reweighted (E5). Lines: exact accuracy of the population
+  linear-logistic optimum in the world $(p_{1,\alpha},p_2)$ of \cref{prop:two}; points: mean $\pm$ s.d.\ over 10 seeds.
+  Fixing the known shortcut makes the model more fragile to the hidden one.}
+  \label{fig:multi}
+\end{figure}
+
 \section{Discussion and limitations}
 \label{sec:discussion}
 
@@ -334,9 +389,10 @@ optimal thing to do for that data; the failure is a mismatch between environment
 the same environment cannot fix it. Group reweighting works because it is a change of environment,
 and in our model the size of that change is linear in the reweighting strength. This gives a precise
 cost of robustness (for $p=0.95$, $0.117$ ID accuracy for GB) and shows that the usual choice $\alpha=1$
-is optimal only for $p_{\text{test}}=0.5$.
+is optimal only for $p_{\text{test}}=0.5$. With several shortcuts, a fix is only as good as the
+group labels it uses: reweighting moves the labeled shortcut and nothing else (\cref{prop:two}).
 
-\paragraph{Limitations.} The theory assumes known group labels, a binary attribute, conditionally
+\paragraph{Limitations.} The theory assumes group labels for the shortcuts that are fixed, binary attributes, conditionally
 independent features and a known test correlation for $\alpha^*$; real spurious attributes are rarely
 all of these. The Gaussian model is chosen so the predictions are exact, which limits external
 validity. E4 tests one image construction, one architecture and 3 seeds, and its prediction is
@@ -347,7 +403,8 @@ with methods that infer groups. Uncertainty intervals reflect seed variation in 
 In a model where the answer can be computed, the two common remedies for shortcut learning behave
 very differently: more data does not change OOD accuracy at all, while group reweighting moves the
 model along a closed-form frontier whose optimal point depends on the test environment. The same
-identity predicts where a CNN on MNIST switches cues.
+identity predicts where a CNN on MNIST switches cues, and why fixing one labeled shortcut can make a
+model more fragile to an unlabeled one.
 
 \paragraph{Code.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}; every number and
 figure is produced by the scripts listed in \cref{app:extra}.
@@ -421,6 +478,17 @@ training distribution is then the test distribution, so the weighted population 
 equals its test risk, and its minimizer over a class containing the Bayes rule is the Bayes rule of
 environment $q$, with accuracy $\Acc(q,q)$ by \cref{prop:bayes}. \hfill$\square$
 
+\paragraph{Proof of \cref{prop:two}.} The weights depend only on the $(Y,A_1)$ cell, so the
+argument of \cref{prop:reweight} applies to the cell masses and gives $P_w(A_1=Y)=p_{1,\alpha}$ with
+labels balanced. Within a cell, $(X_s,A_2,X_{z_2})$ has the same law as in the training environment
+because $A_2$ and $X_s$ are independent of $A_1$ given $Y$; hence the weighted distribution is the
+environment $(p_{1,\alpha},p_2)$ and $A_1,A_2$ stay independent given $Y$. Given $Y$, the three
+features are independent, so the Bayes log-odds is $2x_s+g_{p_{1,\alpha}}(x_{z_1})+g_{p_2}(x_{z_2})$;
+replacing each $g$ by $c\,\sign(\cdot)$ costs at most $\Phi(-1/\sigma)$ per feature as in
+\cref{prop:bayes}. Conditioning on $Y=1$ and the agreement signs $s_1,s_2$, the rule is correct iff
+$X_s-1>-1-(s_1c_1+s_2c_2)/2$, which has probability $\Phi(1+(s_1c_1+s_2c_2)/2)$; averaging over
+$s_1,s_2$ with test probabilities $\pi_{q_1},\pi_{q_2}$ gives \eqref{eq:acc2}. \hfill$\square$
+
 \paragraph{Two-cue model for E4.} Let $\tilde d,\tilde a\in\{\pm1\}$ indicate whether the digit and
 the marker agree with $Y$; they are independent given $Y$, with $P(\tilde d=1)=Q$ and
 $P(\tilde a=1)=r$ in environment $r$. The Bayes rule predicts the label favoured by
@@ -472,7 +540,7 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 $10^{-6}$, at most 1000 iterations); all 1350 candidate fits in E1 and all E3 fits converged.
 Standardization is fitted on training data only. Seeds 0--9 index the training pool, validation and
 test sets; smaller training sets are prefixes of the pool. Bootstrap intervals resample the 10 seed-level
-paired differences 2000 times. E1 takes about 20\,s and E3 about 1\,min on a laptop CPU; E4 takes
+paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min and E5 about 20\,s on a laptop CPU; E4 takes
 about 4\,min.
 
 \end{document}
