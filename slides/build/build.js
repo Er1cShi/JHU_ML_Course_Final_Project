@@ -120,15 +120,20 @@ head(s, "OUR QUESTIONS AND APPROACH", "A toy version we can solve exactly");
 tb(s, [{ text: "Q1  ", options: { bold: true, color: C.accent5 } }, { text: "Does more training data fix it?", options: { breakLine: true } },
   { text: "Q2  ", options: { bold: true, color: C.accent5 } }, { text: "How much does the standard fix (reweighting) help, and can we predict it before training?" }],
   { x: M, y: 1.95, w: 12.1, h: 1.25, fontSize: 22, paraSpaceAfter: 6 });
-card(s, M, 3.45, 5.9, 1.85, "E3ECFA", "real signal card");
-tb(s, "Real signal", { x: M + 0.3, y: 3.6, w: 5.3, h: 0.5, fontSize: 24, bold: true, color: C.accent5 });
-tb(s, "label + a lot of noise. Same in every setting. (like the digit)", { x: M + 0.3, y: 4.1, w: 5.3, h: 1.1, fontSize: 19 });
-card(s, 6.83, 3.45, 5.9, 1.85, "FBEFDC", "shortcut card");
-tb(s, "Shortcut", { x: 7.13, y: 3.6, w: 5.3, h: 0.5, fontSize: 24, bold: true, color: C.accent4 });
-tb(s, "almost noise-free, but agrees with the label only with probability p. (like the square)", { x: 7.13, y: 4.1, w: 5.3, h: 1.1, fontSize: 19 });
-tb(s, [{ text: "Train with p = 0.95.  Test with p = 0.95 (same),  0.5 (shortcut useless),  0.1 (shortcut flipped)." }], { x: M, y: 5.55, w: 12.1, h: 0.5, fontSize: 19, color: C.text2 });
-tb(s, "Because we know the exact distribution, we can compute the best possible accuracy and compare every experiment to it.", { x: M, y: 6.1, w: 12.1, h: 0.75, fontSize: 19, color: C.text2 });
-s.addNotes("(about 45 s) We ask two questions. One: does more data fix this? Two: how much does the standard fix, reweighting, help, and can we predict it before training? To answer exactly, we built a toy version with two features. The real signal is the label plus a lot of noise; it behaves the same everywhere, like the digit. The shortcut is almost noise-free but only agrees with the label with probability p, like the square. We train with p equals 0.95 and test with 0.95, 0.5, where the shortcut is useless, and 0.1, where it is flipped. Because we wrote down the distribution, we can compute the best possible accuracy and check every experiment against it.");
+card(s, M, 3.3, 5.9, 1.6, "E3ECFA", "real signal card");
+tb(s, [{ text: "Real signal ", options: { bold: true, color: C.accent5 } }, { text: "(like the digit)", options: { color: C.text2, fontSize: 18 } }], { x: M + 0.3, y: 3.42, w: 5.3, h: 0.5, fontSize: 24 });
+tb(s, [{ text: "Blurry but honest. ", options: { bold: true } }, { text: "Hard to read, so it is right only 84% of the time, but that never changes." }], { x: M + 0.3, y: 3.95, w: 5.3, h: 0.9, fontSize: 18 });
+card(s, 6.83, 3.3, 5.9, 1.6, "FBEFDC", "shortcut card");
+tb(s, [{ text: "Shortcut ", options: { bold: true, color: C.accent4 } }, { text: "(like the corner square)", options: { color: C.text2, fontSize: 18 } }], { x: 7.13, y: 3.42, w: 5.3, h: 0.5, fontSize: 24 });
+tb(s, [{ text: "Clear but can switch sides. ", options: { bold: true } }, { text: "Always easy to read, but right only a fraction p of the time." }], { x: 7.13, y: 3.95, w: 5.3, h: 0.9, fontSize: 18 });
+tb(s, [{ text: "p", options: { bold: true, italic: true, color: C.accent4 } }, { text: " = how often the shortcut agrees with the label. We change p to simulate a new environment:" }], { x: M, y: 5.1, w: 12.1, h: 0.5, fontSize: 19 });
+[["p = 0.95", "training: shortcut right 95%", "FBEFDC"], ["p = 0.5", "test: shortcut is a coin flip", "EEF1F5"], ["p = 0.1", "test: shortcut flipped, right 10%", "EEF1F5"]].forEach((c, k) => {
+  const x = M + k * 4.07;
+  card(s, x, 5.7, 3.9, 1.1, c[2], "p chip " + (k + 1));
+  tb(s, c[0], { x: x + 0.2, y: 5.78, w: 3.5, h: 0.42, fontSize: 20, bold: true, fontFace: "Courier New" });
+  tb(s, c[1], { x: x + 0.2, y: 6.2, w: 3.5, h: 0.55, fontSize: 16, color: C.text2 });
+});
+s.addNotes("(about 45 s) We ask two questions. One: does more data fix this? Two: how much does the standard fix, reweighting, help, and can we predict it before training? To answer exactly, we built a toy version with two features. The real signal, like the digit, is blurry but honest: it is right 84 percent of the time, and that never changes. The shortcut, like the square, is always clear but can switch sides. The number p says how often the shortcut agrees with the label. In training p is 0.95, so it is right 95 percent of the time. At test time we change p: at 0.5 it is a coin flip, at 0.1 it is flipped. Because we wrote down the distribution, we can compute the best possible accuracy and check every experiment against it.");
 
 // 4 finding 1
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
