@@ -1,6 +1,6 @@
 # Slides (in-class presentation, Wed 2026-12-09)
 
-**Main file: `Shortcut_Learning_Presentation.pptx`** (16:9). Slides 1–7 are the 6-minute talk (timing in each speaker note); slides 8–11 are backup for Q&A. Body text is 18 pt or larger so it reads from the back of the room.
+**Main file: `Shortcut_Learning_Presentation.pptx`** (16:9). Slides 1–8 are the 6-minute talk (plain-language version) (timing in each speaker note); slides 9–13 are backup for Q&A. Body text is 18 pt or larger so it reads from the back of the room.
 
 Everything in the deck can be edited in PowerPoint / Keynote:
 
