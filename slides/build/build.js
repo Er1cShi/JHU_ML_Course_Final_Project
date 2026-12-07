@@ -71,7 +71,7 @@ const axisFont = { catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt
   catAxisTitleColor: HEX.muted, valAxisTitleColor: HEX.muted, catAxisTitleFontSize: 16, valAxisTitleFontSize: 16,
   valGridLine: { color: HEX.grid, size: 0.75 }, catGridLine: { style: "none" }, legendFontSize: 16, legendColor: HEX.muted,
   titleColor: HEX.ink, titleFontSize: 18 };
-// ===================== MAIN TALK (7 slides, ~6 min) =====================
+// ===================== MAIN TALK (8 slides, ~6 min) =====================
 const lineChart = (s, groups, o) => s.addChart(groups, Object.assign({}, axisFont, o));
 const fmtA = (arr) => arr.map((a) => (Math.abs(a - 1.8889) < 1e-3 ? "1.89" : String(a)));
 
@@ -89,123 +89,144 @@ tb(s, "[Author 1] · [Author 2] · [Author 3]", { x: M + 0.2, y: 6.2, w: 7.4, h:
 });
 s.addNotes("(about 15 s) Hi everyone. Our project asks why a model that looks great on its test set can fail when one cue in the data changes, and whether we can predict how much a fix helps.");
 
-// 2 motivation
+// 2 motivation: what is a shortcut
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
-head(s, "MOTIVATION", "A CNN learns the corner square, not the digit");
-const groups = [["y1_a1", "Label 1 · dark", "common"], ["y1_a-1", "Label 1 · light", "rare"], ["y-1_a-1", "Label 0 · light", "common"], ["y-1_a1", "Label 0 · dark", "rare"]];
+head(s, "MOTIVATION", "A model scores 95% by reading the wrong cue");
+tb(s, "Training images (MNIST 0 and 1, with a corner square we added)", { x: M, y: 1.95, w: 5.5, h: 0.5, fontSize: 16, color: C.text2 });
+const groups = [["y1_a1", "\"1\" + dark square", "very common"], ["y-1_a-1", "\"0\" + light square", "very common"], ["y1_a-1", "\"1\" + light square", "rare"], ["y-1_a1", "\"0\" + dark square", "rare"]];
 groups.forEach((g, gi) => {
-  const y = 2.05 + gi * 1.2;
-  tb(s, g[1], { x: M, y: y + 0.2, w: 2.3, h: 0.45, fontSize: 18, bold: true });
-  tb(s, g[2] + " in training", { x: M, y: y + 0.62, w: 2.3, h: 0.4, fontSize: 15, color: g[2] === "common" ? C.accent5 : C.accent4 });
-  for (let k = 0; k < 2; k++) {
-    const x = M + 2.4 + k * 1.2;
-    s.addImage({ path: TILE(`${g[0]}_${k}.png`), x, y, w: 1.1, h: 1.1, altText: g[1], objectName: `${g[0]} sample ${k + 1}` });
-    if (D.noisy[g[0]][k]) tb(s, "flipped", { x, y: y + 0.84, w: 1.1, h: 0.26, fontSize: 12, bold: true, color: "FFFFFF", align: "center", fill: { color: HEX.amber } });
-  }
+  const y = 2.6 + gi * 1.07;
+  for (let k = 0; k < 2; k++) s.addImage({ path: TILE(`${g[0]}_${k}.png`), x: M + k * 1.08, y, w: 0.97, h: 0.97, altText: g[1], objectName: `${g[0]} sample ${k + 1}` });
+  tb(s, g[1], { x: M + 2.3, y: y + 0.12, w: 3.0, h: 0.45, fontSize: 19, bold: true });
+  tb(s, g[2], { x: M + 2.3, y: y + 0.55, w: 3.0, h: 0.4, fontSize: 16, color: g[2] === "rare" ? C.accent4 : C.accent5 });
 });
-card(s, 5.75, 2.0, 6.98, 4.75, "EEF1F5", "motivation card");
-tb(s, [{ text: "Training: the dark square means \"1\" " }, { text: "95%", options: { bold: true, color: C.accent4 } }, { text: " of the time; the digit is right only " }, { text: "75%", options: { bold: true, color: C.accent5 } }, { text: "." }],
-  { x: 6.1, y: 2.3, w: 6.3, h: 1.2, fontSize: 24 });
-tb(s, "Flip the square at test time:", { x: 6.1, y: 3.6, w: 6.3, h: 0.5, fontSize: 24 });
-tb(s, [{ text: "95% → 10%", options: { bold: true, color: C.accent4 } }], { x: 6.1, y: 4.1, w: 6.3, h: 1.1, fontSize: 60 });
-tb(s, [{ text: "Question: ", options: { bold: true } }, { text: "can we predict this failure, and how much a fix helps, before training?" }], { x: 6.1, y: 5.45, w: 6.3, h: 1.1, fontSize: 22 });
-s.addNotes("(about 50 s) These are real MNIST zeros and ones. We painted a small square in the corner. In training, a dark square means one 95 percent of the time, while the digit only matches 75 percent, because we flipped a quarter of the labels on purpose. A normal CNN takes the easy cue: it reads the square. When the square flips at test time, accuracy falls from 95 to 10 percent. This is shortcut learning. Our question: can we predict this failure, and how much a fix helps, before training anything?");
+card(s, 6.3, 1.95, 6.43, 4.85, "EEF1F5", "motivation card");
+tb(s, [{ text: "In training", options: { bold: true, breakLine: true } },
+  { text: "the square matches the label ", options: {} }, { text: "95%", options: { bold: true, color: C.accent4 } }, { text: " of the time; the digit only ", options: {} }, { text: "75%", options: { bold: true, color: C.accent5 } }, { text: " (we flipped 25% of labels on purpose).", options: {} }],
+  { x: 6.65, y: 2.2, w: 5.8, h: 1.6, fontSize: 22 });
+tb(s, [{ text: "At test time", options: { bold: true, breakLine: true } }, { text: "we swap the square colors. A normally trained CNN:" }], { x: 6.65, y: 3.85, w: 5.8, h: 1.0, fontSize: 22 });
+tb(s, "95% → 10%", { x: 6.65, y: 4.85, w: 5.8, h: 0.95, fontSize: 56, bold: true, color: C.accent4 });
+tb(s, [{ text: "Shortcut", options: { bold: true } }, { text: " = a feature that predicts the label in training but not after deployment." }], { x: 6.65, y: 5.85, w: 5.8, h: 0.85, fontSize: 18, color: C.text2 });
+s.addNotes("(about 50 s) Here is the problem. These are MNIST zeros and ones, and we added a small square in the corner. In training, a dark square almost always goes with a one and a light square with a zero: 95 percent of the time. The digit itself only matches the label 75 percent of the time, because we flipped a quarter of the labels. So for the model, the square is the easier and more reliable cue. A normally trained CNN learns the square. When we swap the square colors at test time, accuracy drops from 95 to 10 percent. A feature like this, which works in training but not after deployment, is called a shortcut.");
 
-// 3 method + key math insight
+// 3 questions + toy model
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
-head(s, "SETUP AND KEY MATH", "The optimal model uses the shortcut");
-card(s, M, 2.0, 5.9, 1.3, "E3ECFA", "stable card");
-tb(s, "Xs = Y + N(0, 1)", { x: M + 0.3, y: 2.12, w: 5.4, h: 0.55, fontSize: 26, bold: true, color: C.accent5, fontFace: "Courier New" });
-tb(s, "stable, but noisy", { x: M + 0.3, y: 2.72, w: 5.4, h: 0.45, fontSize: 20, color: C.text2 });
-card(s, 6.83, 2.0, 5.9, 1.3, "FBEFDC", "shortcut card");
-tb(s, "Xz = A + 0.2·N(0, 1)", { x: 7.13, y: 2.12, w: 5.4, h: 0.55, fontSize: 26, bold: true, color: C.accent4, fontFace: "Courier New" });
-tb(s, "A = Y with prob. p, else −Y", { x: 7.13, y: 2.72, w: 5.4, h: 0.45, fontSize: 20, color: C.text2 });
-tb(s, "Bayes-optimal log-odds in the training environment:", { x: M, y: 3.6, w: 12, h: 0.5, fontSize: 22, color: C.text2 });
-tb(s, [{ text: "2·xs + " }, { text: "log(p/(1−p))", options: { color: C.accent4, bold: true } }, { text: "·sign(xz)" }], { x: M, y: 4.15, w: 12, h: 0.75, fontSize: 36, fontFace: "Courier New" });
-[["0.958", "accuracy, train env (p = 0.95)", C.accent5], ["0.394", "when the shortcut reverses", C.accent4], ["no n", "sample size never appears", C.text1]].forEach((st, i) => {
-  const x = M + i * 4.1;
-  tb(s, st[0], { x, y: 5.15, w: 3.8, h: 0.95, fontSize: 52, bold: true, color: st[2] });
-  tb(s, st[1], { x, y: 6.1, w: 3.8, h: 0.5, fontSize: 20, color: C.text2 });
-});
-s.addNotes("(about 60 s) To make this exact, we use a two-feature model. Xs is stable but noisy. Xz is a nearly noiseless shortcut that agrees with the label with probability p, and p changes between environments. Writing down the Bayes-optimal classifier for training gives weight log p over 1 minus p on the shortcut. So using the shortcut is not a bug: it is optimal for the training data. This gives closed-form accuracy in any test environment: 95.8 percent in training, 39.4 percent when the shortcut reverses. And the sample size n never appears in the formula.");
+head(s, "OUR QUESTIONS AND APPROACH", "A toy version we can solve exactly");
+tb(s, [{ text: "Q1  ", options: { bold: true, color: C.accent5 } }, { text: "Does more training data fix it?", options: { breakLine: true } },
+  { text: "Q2  ", options: { bold: true, color: C.accent5 } }, { text: "How much does the standard fix (reweighting) help, and can we predict it before training?" }],
+  { x: M, y: 1.95, w: 12.1, h: 1.25, fontSize: 22, paraSpaceAfter: 6 });
+card(s, M, 3.45, 5.9, 1.85, "E3ECFA", "real signal card");
+tb(s, "Real signal", { x: M + 0.3, y: 3.6, w: 5.3, h: 0.5, fontSize: 24, bold: true, color: C.accent5 });
+tb(s, "label + a lot of noise. Same in every setting. (like the digit)", { x: M + 0.3, y: 4.1, w: 5.3, h: 1.1, fontSize: 19 });
+card(s, 6.83, 3.45, 5.9, 1.85, "FBEFDC", "shortcut card");
+tb(s, "Shortcut", { x: 7.13, y: 3.6, w: 5.3, h: 0.5, fontSize: 24, bold: true, color: C.accent4 });
+tb(s, "almost noise-free, but agrees with the label only with probability p. (like the square)", { x: 7.13, y: 4.1, w: 5.3, h: 1.1, fontSize: 19 });
+tb(s, [{ text: "Train with p = 0.95.  Test with p = 0.95 (same),  0.5 (shortcut useless),  0.1 (shortcut flipped)." }], { x: M, y: 5.55, w: 12.1, h: 0.5, fontSize: 19, color: C.text2 });
+tb(s, "Because we know the exact distribution, we can compute the best possible accuracy and compare every experiment to it.", { x: M, y: 6.1, w: 12.1, h: 0.75, fontSize: 19, color: C.text2 });
+s.addNotes("(about 45 s) We ask two questions. One: does more data fix this? Two: how much does the standard fix, reweighting, help, and can we predict it before training? To answer exactly, we built a toy version with two features. The real signal is the label plus a lot of noise; it behaves the same everywhere, like the digit. The shortcut is almost noise-free but only agrees with the label with probability p, like the square. We train with p equals 0.95 and test with 0.95, 0.5, where the shortcut is useless, and 0.1, where it is flipped. Because we wrote down the distribution, we can compute the best possible accuracy and check every experiment against it.");
 
-// 4 result: more data
+// 4 finding 1
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
-head(s, "RESULT 1", "16× more data, same failure");
+head(s, "FINDING 1", "More data does not help");
 {
   const md = D.moredata.reversed, labels = ["500", "2000", "8000"];
   lineChart(s, [
-    { type: pres.charts.LINE, data: [{ name: "ERM", labels, values: md.erm }, { name: "Group balanced", labels, values: md.group_balanced }, { name: "Stable feature only", labels, values: md.stable_only }],
-      options: { chartColors: [HEX.erm, HEX.gb, HEX.stable], lineSize: 3, lineDataSymbol: "circle", lineDataSymbolSize: 11 } },
-    { type: pres.charts.LINE, data: [{ name: "Theory (ERM)", labels, values: md.theory }], options: { chartColors: [HEX.theory], lineDash: "dash", lineSize: 2.5, lineDataSymbol: "none" } },
-  ], { x: M, y: 1.95, w: 7.4, h: 4.9, showTitle: true, title: "Accuracy when the shortcut reverses (p = 0.95)", showLegend: true, legendPos: "b",
-    valAxisMinVal: 0.2, valAxisMaxVal: 1.0, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0.0", showCatAxisTitle: true, catAxisTitle: "training size n", objectName: "reversed accuracy vs n" });
+    { type: pres.charts.LINE, data: [{ name: "Normal training", labels, values: md.erm }, { name: "Real signal only", labels, values: md.stable_only }],
+      options: { chartColors: [HEX.erm, HEX.stable], lineSize: 3, lineDataSymbol: "circle", lineDataSymbolSize: 11 } },
+    { type: pres.charts.LINE, data: [{ name: "Our theory", labels, values: md.theory }], options: { chartColors: [HEX.theory], lineDash: "dash", lineSize: 2.5, lineDataSymbol: "none" } },
+  ], { x: M, y: 1.95, w: 7.0, h: 4.9, showTitle: true, title: "Accuracy on the flipped test set", showLegend: true, legendPos: "b",
+    valAxisMinVal: 0.2, valAxisMaxVal: 1.0, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%", showCatAxisTitle: true, catAxisTitle: "number of training examples", objectName: "flipped accuracy vs n" });
 }
-tb(s, "ERM, n = 500 → 8000", { x: 8.5, y: 2.1, w: 4.3, h: 0.5, fontSize: 20, color: C.text2 });
-tb(s, "0.37 → 0.39", { x: 8.5, y: 2.6, w: 4.3, h: 0.9, fontSize: 48, bold: true, color: C.accent4 });
-tb(s, "theory: 0.394", { x: 8.5, y: 3.5, w: 4.3, h: 0.5, fontSize: 20, color: C.text2 });
-tb(s, "0.002", { x: 8.5, y: 4.45, w: 4.3, h: 0.9, fontSize: 48, bold: true, color: C.accent5 });
-tb(s, "mean gap to theory over 81 settings (270 models)", { x: 8.5, y: 5.35, w: 4.3, h: 0.9, fontSize: 20, color: C.text2 });
-s.addNotes("(about 45 s) We checked this with 270 logistic-regression models. This is the reversed test environment. Going from 500 to 8000 samples, ERM stays near 39 percent, right on the dashed theory line. More data only makes the model more confidently wrong. Group balancing and the stable-feature model stay at 84 percent. Over all 81 settings, theory and experiment differ by 0.2 points on average.");
+tb(s, "Why?", { x: 8.0, y: 2.0, w: 4.75, h: 0.5, fontSize: 24, bold: true, color: C.accent5 });
+tb(s, "In training, the shortcut really is useful. So even the best possible model for the training data relies on it.", { x: 8.0, y: 2.55, w: 4.75, h: 1.6, fontSize: 20 });
+tb(s, "More data only lets the model learn this reliance more precisely.", { x: 8.0, y: 4.2, w: 4.75, h: 1.0, fontSize: 20 });
+tb(s, [{ text: "Theory: 39%   Measured: 37–39%", options: { bold: true, color: C.accent4 } }], { x: 8.0, y: 5.4, w: 4.75, h: 0.5, fontSize: 20 });
+tb(s, "Over 81 settings, theory and experiment differ by 0.2 points on average.", { x: 8.0, y: 5.95, w: 4.75, h: 0.8, fontSize: 17, color: C.text2 });
+s.addNotes("(about 45 s) First finding: more data does not help. The blue line is normal training, tested on the flipped data. From 500 to 8000 examples it stays near 39 percent, exactly on our theory line. Why? In training, the shortcut really is useful, so even the best possible model for the training data relies on it. We can show this in closed form. More data only lets the model learn that reliance more precisely. The green line uses only the real signal and gets 84 percent. Over 81 settings, theory and experiment differ by 0.2 points on average.");
 
-// 5 main contribution
+// 5 finding 2: reweighting = new world
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
-head(s, "RESULT 2 · OUR MAIN CONTRIBUTION", "Reweighting is a change of environment");
-tb(s, "Group weights:", { x: M, y: 2.0, w: 5.2, h: 0.45, fontSize: 20, color: C.text2 });
-tb(s, "w = (1−α) + α·n/(4n_g)", { x: M, y: 2.45, w: 5.3, h: 0.55, fontSize: 24, fontFace: "Courier New" });
-tb(s, "α = 0: ERM,  α = 1: group balanced", { x: M, y: 3.0, w: 5.3, h: 0.45, fontSize: 18, color: C.text2 });
-card(s, M, 3.6, 5.3, 1.0, "E3ECFA", "p alpha formula");
-tb(s, "p_α = p − α(p − ½)", { x: M + 0.25, y: 3.78, w: 4.9, h: 0.65, fontSize: 32, bold: true, color: C.accent5, fontFace: "Courier New" });
-tb(s, [{ text: "Best for a known test env q:\n" }, { text: "α* = (p−q)/(p−½)", options: { bold: true } }, { text: ", can exceed 1" }], { x: M, y: 4.8, w: 5.3, h: 0.95, fontSize: 21 });
-tb(s, [{ text: "Reversed env: α = 1 → 0.84,  α* = 1.89 → " }, { text: "0.93", options: { bold: true, color: C.accent5 } }], { x: M, y: 5.9, w: 5.3, h: 0.9, fontSize: 21, color: C.text2 });
+head(s, "FINDING 2 · OUR MAIN IDEA", "Reweighting = training in a different world");
+tb(s, "The standard fix gives the rare examples (where the shortcut is wrong) more weight. We add a dial α:", { x: M, y: 1.95, w: 12.1, h: 0.85, fontSize: 21 });
+s.addTable([
+  [{ text: "dial α", options: { bold: true, color: HEX.muted } }, { text: "what it means", options: { bold: true, color: HEX.muted } }, { text: "weight: rare / common", options: { bold: true, color: HEX.muted } }, { text: "shortcut agrees (reweighted)", options: { bold: true, color: HEX.muted } }],
+  ["0", "normal training", "1  /  1", { text: "95%", options: { bold: true, color: HEX.amber } }],
+  ["1", "standard fix: balance the groups", "10  /  0.53", { text: "50%  (useless)", options: { bold: true, color: HEX.navy } }],
+  ["1.89", "over-balance", "18  /  0.10", { text: "10%  (flipped)", options: { bold: true, color: HEX.navy } }],
+], { x: M, y: 2.85, w: 12.1, colW: [1.4, 4.2, 2.9, 3.6], fontSize: 20, fontFace: "+mn-lt", color: HEX.ink, border: { type: "solid", pt: 0.75, color: HEX.grid }, rowH: 0.55, objectName: "dial table" });
+card(s, M, 5.6, 12.1, 1.25, "E3ECFA", "key formula");
+tb(s, [{ text: "Key insight: ", options: { bold: true } }, { text: "reweighted data looks exactly like a new world with shortcut agreement" }], { x: M + 0.3, y: 5.68, w: 11.5, h: 0.5, fontSize: 20 });
+tb(s, "p_α = p − α·(p − ½)      a straight line in α", { x: M + 0.3, y: 6.15, w: 11.5, h: 0.6, fontSize: 26, bold: true, color: C.accent5, fontFace: "Courier New" });
+s.addNotes("(about 60 s) The standard fix is reweighting: give more weight to the rare examples where the shortcut is wrong. We add a dial alpha. At zero it is normal training. At one it is the standard fix, which balances the groups; the rare examples get about ten times the weight. Our key observation: because the total weight stays the same, the reweighted data looks exactly like a different world in which the shortcut agrees with the label p-alpha of the time, and p-alpha is a straight line in alpha. At alpha one the shortcut becomes useless, 50 percent. If we turn the dial further, to 1.89, the reweighted world has the shortcut flipped. This simple formula lets us reuse our accuracy theory for any alpha.");
+
+// 6 finding 2 result: predictable trade-off
+s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
+head(s, "FINDING 2 · RESULT", "So the effect of reweighting is predictable");
 {
   const fr = D.frontier, al = fmtA(fr.alpha);
   lineChart(s, [
-    { type: pres.charts.LINE, data: [{ name: "In-distribution", labels: al, values: fr.id }, { name: "Reversed", labels: al, values: fr.reversed }], options: { chartColors: [HEX.erm, HEX.amber], lineSize: 0, lineDataSymbol: "circle", lineDataSymbolSize: 13 } },
+    { type: pres.charts.LINE, data: [{ name: "Normal test set", labels: al, values: fr.id }, { name: "Flipped test set", labels: al, values: fr.reversed }], options: { chartColors: [HEX.erm, HEX.amber], lineSize: 0, lineDataSymbol: "circle", lineDataSymbolSize: 13 } },
     { type: pres.charts.LINE, data: [{ name: "Theory", labels: al, values: fr.id_th }, { name: "Theory ", labels: al, values: fr.reversed_th }], options: { chartColors: [HEX.theory, "C9A46A"], lineDash: "dash", lineSize: 2.5, lineDataSymbol: "none" } },
-  ], { x: 6.2, y: 1.95, w: 6.55, h: 4.95, showTitle: true, title: "Dots: experiment · dashes: theory (p = 0.95)", showLegend: true, legendPos: "b",
-    valAxisMinVal: 0.4, valAxisMaxVal: 1.0, valAxisMajorUnit: 0.1, valAxisLabelFormatCode: "0.0", showCatAxisTitle: true, catAxisTitle: "α", objectName: "alpha tradeoff chart" });
+  ], { x: M, y: 1.95, w: 7.4, h: 4.9, showTitle: true, title: "Dots = experiment, dashes = theory", showLegend: true, legendPos: "b",
+    valAxisMinVal: 0.4, valAxisMaxVal: 1.0, valAxisMajorUnit: 0.1, valAxisLabelFormatCode: "0%", showCatAxisTitle: true, catAxisTitle: "dial α  (0 = normal, 1 = standard fix)", objectName: "alpha tradeoff chart" });
 }
-s.addNotes("(about 75 s) This is our main contribution. The standard fix reweights the four label-attribute groups so they count equally. We interpolate with alpha: zero is ordinary training, one is full balancing. Key observation: the total weight stays one, so the reweighted data is exactly another environment, with correlation p minus alpha times p minus one half, linear in alpha. Plugging this into our accuracy formula gives the whole trade-off curve in closed form; the dots are experiments landing on the dashes. It also gives the best alpha for a known test environment, and it can be larger than one. If you expect the shortcut to reverse, you should over-balance: 93 percent instead of 84.");
+tb(s, "Turning the dial trades accuracy on normal data for robustness to flipping.", { x: 8.4, y: 2.0, w: 4.35, h: 1.25, fontSize: 20 });
+tb(s, "Standard fix (α = 1)", { x: 8.4, y: 3.4, w: 4.35, h: 0.45, fontSize: 18, color: C.text2 });
+tb(s, "84% on both", { x: 8.4, y: 3.8, w: 4.35, h: 0.7, fontSize: 32, bold: true, color: C.text1 });
+tb(s, "If flipping is expected (α = 1.89)", { x: 8.4, y: 4.7, w: 4.35, h: 0.45, fontSize: 18, color: C.text2 });
+tb(s, "93% on flipped", { x: 8.4, y: 5.1, w: 4.35, h: 0.7, fontSize: 32, bold: true, color: C.accent4 });
+tb(s, "Best dial for a test world q: α* = (p − q)/(p − ½), can be > 1", { x: 8.4, y: 5.95, w: 4.35, h: 0.85, fontSize: 16, color: C.text2 });
+s.addNotes("(about 50 s) Plugging p-alpha into our accuracy formula predicts the whole curve before training. The dashes are theory, the dots are experiments, and they match. Blue is accuracy on normal test data, orange on flipped test data. Turning the dial trades one for the other. The standard fix, alpha one, gets 84 percent on both. But if you expect the shortcut to flip, the formula says turn the dial past one, and at 1.89 you get 93 percent on the flipped data. In general the best dial for a test world q is p minus q over p minus one half.");
 
-// 6 MNIST
+// 7 finding 3: MNIST
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
-head(s, "RESULT 3 · REAL IMAGES", "The formula predicts when a CNN switches");
+head(s, "FINDING 3 · REAL IMAGES", "The same formula predicts what a CNN looks at");
 {
   const mn = D.mnist, ml = fmtA(mn.alpha);
   lineChart(s, [
-    { type: pres.charts.LINE, data: [{ name: "In-distribution", labels: ml, values: mn.id }, { name: "Reversed", labels: ml, values: mn.reversed }], options: { chartColors: [HEX.erm, HEX.amber], lineSize: 0, lineDataSymbol: "circle", lineDataSymbolSize: 13 } },
+    { type: pres.charts.LINE, data: [{ name: "Normal test set", labels: ml, values: mn.id }, { name: "Flipped test set", labels: ml, values: mn.reversed }], options: { chartColors: [HEX.erm, HEX.amber], lineSize: 0, lineDataSymbol: "circle", lineDataSymbolSize: 13 } },
     { type: pres.charts.LINE, data: [{ name: "Predicted", labels: ml, values: mn.id_th }, { name: "Predicted ", labels: ml, values: mn.reversed_th }], options: { chartColors: [HEX.theory, "C9A46A"], lineDash: "dash", lineSize: 2.5, lineDataSymbol: "none" } },
-  ], { x: M, y: 1.95, w: 7.3, h: 4.95, showTitle: true, title: "MNIST 0/1, small CNN, mean of 3 seeds", showLegend: true, legendPos: "b",
-    valAxisMinVal: 0, valAxisMaxVal: 1.0, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0.0", showCatAxisTitle: true, catAxisTitle: "α", objectName: "mnist alpha chart" });
+  ], { x: M, y: 1.95, w: 7.3, h: 4.9, showTitle: true, title: "MNIST, small CNN (mean of 3 runs)", showLegend: true, legendPos: "b",
+    valAxisMinVal: 0, valAxisMaxVal: 1.0, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0%", showCatAxisTitle: true, catAxisTitle: "dial α", objectName: "mnist alpha chart" });
 }
-tb(s, "Two cues: digit (75%) vs square (p_α). Predicted:", { x: 8.3, y: 2.0, w: 4.45, h: 0.95, fontSize: 20, color: C.text2 });
+tb(s, "The CNN follows whichever cue is more reliable in the reweighted data:", { x: 8.3, y: 2.0, w: 4.45, h: 1.0, fontSize: 19 });
 s.addTable([
   [{ text: "α < 0.44", options: {} }, { text: "square", options: { color: HEX.amber, bold: true } }],
   ["0.44 – 1.56", { text: "digit", options: { color: HEX.navy, bold: true } }],
   ["α > 1.56", { text: "flipped square", options: { color: HEX.amber, bold: true } }],
-], { x: 8.3, y: 3.05, w: 4.45, colW: [1.85, 2.6], fontSize: 20, fontFace: "+mn-lt", color: HEX.ink, border: { type: "solid", pt: 0.75, color: HEX.grid }, rowH: 0.55, objectName: "switch table" });
-tb(s, "Far from the switch points the CNN matches; near them the change is gradual.", { x: 8.3, y: 5.0, w: 4.45, h: 1.4, fontSize: 20 });
-s.addNotes("(about 50 s) Does it carry over to images and neural networks? The CNN reads the digit almost perfectly, so the problem reduces to two cues: the digit, right 75 percent of the time, and the square, right with probability p alpha. The model should follow whichever is more reliable. The same formula predicts it switches to the digit at alpha 0.44 and to the flipped square at 1.56. Far from those points the CNN matches the prediction; near them the switch is gradual, not a sharp jump.");
+], { x: 8.3, y: 3.1, w: 4.45, colW: [1.85, 2.6], fontSize: 20, fontFace: "+mn-lt", color: HEX.ink, border: { type: "solid", pt: 0.75, color: HEX.grid }, rowH: 0.55, objectName: "switch table" });
+tb(s, "Matches well away from the switch points; near them the switch is gradual.", { x: 8.3, y: 5.0, w: 4.45, h: 1.3, fontSize: 18, color: C.text2 });
+s.addNotes("(about 45 s) Does this hold for a real neural network? Back to MNIST. The CNN reads the digit almost perfectly, so it really chooses between two cues: the digit, right 75 percent of the time, and the square. It should follow whichever cue is more reliable in the reweighted data. Our formula predicts the switch points: it follows the square below 0.44, the digit between 0.44 and 1.56, and the flipped square above. The dots follow the prediction well away from those points; near them the switch is gradual rather than sudden.");
 
-// 7 takeaways + open questions
+// 8 takeaways
 s = pres.addSlide({ masterName: "Dark", sectionTitle: "Talk" });
-head(s, "TAKEAWAYS", "What we found, and what is open");
-["Using the shortcut is optimal for the training data, so more data cannot fix it.",
- "Reweighting = a new environment, p_α = p − α(p − ½): its cost and benefit are predictable.",
- "Surprise: reweight the validation set too, or model selection undoes the reweighting."].forEach((t, i) => {
+head(s, "TAKEAWAYS", "What we learned");
+["More data cannot fix a shortcut: relying on it is optimal for the training data.",
+ "Reweighting = training in a new world (p_α = p − α(p − ½)), so its effect is predictable.",
+ "The standard fix is best only if the shortcut becomes useless; if it may flip, over-balance."].forEach((t, i) => {
   const y = 2.0 + i * 1.05;
   s.addShape(pres.shapes.OVAL, { x: M, y: y + 0.12, w: 0.6, h: 0.6, fill: { color: "F0A64A" }, line: { color: "F0A64A" }, objectName: "number " + (i + 1) });
   tb(s, String(i + 1), { x: M, y: y + 0.12, w: 0.6, h: 0.6, fontSize: 22, bold: true, color: C.text1, align: "center", valign: "middle" });
-  tb(s, t, { x: M + 0.95, y, w: 11.2, h: 0.85, fontSize: 24, color: C.background1, valign: "middle" });
+  tb(s, t, { x: M + 0.95, y, w: 11.2, h: 0.85, fontSize: 23, color: C.background1, valign: "middle" });
 });
 tb(s, "Open questions", { x: M, y: 5.3, w: 6, h: 0.5, fontSize: 22, bold: true, color: "F0A64A" });
-tb(s, "Group labels unknown? Non-binary or several shortcuts? Why is the CNN switch gradual?", { x: M, y: 5.8, w: 12, h: 0.6, fontSize: 22, color: "BCC6D6" });
+tb(s, "What if we don't know which examples are rare? Several shortcuts at once? Why is the CNN switch gradual?", { x: M, y: 5.8, w: 12, h: 0.6, fontSize: 20, color: "BCC6D6" });
 tb(s, "Thank you, questions and suggestions welcome", { x: M, y: 6.6, w: 9, h: 0.45, fontSize: 18, color: "8A96AB" });
-s.addNotes("(about 40 s) Three takeaways. Relying on a reliable shortcut is optimal for the training data, so more data cannot fix it. Reweighting works because it creates a new environment, so its cost and benefit can be computed in advance. And one surprise: if you reweight training but pick hyperparameters on an unweighted validation set, model selection quietly undoes the reweighting. Open questions: what if group labels are unknown, what about several or non-binary shortcuts, and why the CNN switches gradually. We would love your suggestions. Thank you.");
+s.addNotes("(about 30 s) Three takeaways. More data cannot fix a shortcut, because relying on it is optimal for the training data. Reweighting works by creating a new world, so its effect can be computed in advance. And the standard fix is only best if the shortcut becomes useless; if it may flip, you should over-balance. Open questions: what if we do not know which examples are rare, what about several shortcuts, and why the CNN switches gradually. Thank you.");
+
 
 // ===================== BACKUP (for Q&A) =====================
 pres.addSection({ title: "Backup" });
+s = pres.addSlide({ masterName: "Content", sectionTitle: "Backup" });
+head(s, "BACKUP · MATH", "Bayes-optimal rule and its accuracy");
+tb(s, "Model:  Xs = Y + N(0, 1),   Xz = A + 0.2·N(0, 1),   A = Y w.p. p, else −Y", { x: M, y: 2.0, w: 12.1, h: 0.6, fontSize: 22, fontFace: "Courier New" });
+tb(s, "Bayes log-odds in training env p (c = log(p/(1−p))):", { x: M, y: 2.9, w: 12, h: 0.5, fontSize: 20, color: C.text2 });
+tb(s, [{ text: "2·xs + " }, { text: "c·sign(xz)", options: { color: C.accent4, bold: true } }], { x: M, y: 3.4, w: 12, h: 0.7, fontSize: 32, fontFace: "Courier New" });
+tb(s, "Accuracy in a test env q:", { x: M, y: 4.4, w: 12, h: 0.5, fontSize: 20, color: C.text2 });
+tb(s, "Acc(p, q) = q·Φ(1 + c/2) + (1 − q)·Φ(1 − c/2)", { x: M, y: 4.9, w: 12, h: 0.7, fontSize: 28, fontFace: "Courier New" });
+tb(s, "No n anywhere: p = 0.95 gives 0.958 (q = 0.95) and 0.394 (q = 0.1). Real signal only: Φ(1) = 0.841. Proofs in the report appendix.", { x: M, y: 5.9, w: 12, h: 0.9, fontSize: 18, color: C.text2 });
+s.addNotes("Backup for Q&A: the closed-form result behind Finding 1.");
+
 s = pres.addSlide({ masterName: "Dark", sectionTitle: "Backup" });
 head(s, "BACKUP · VALIDATION", "Reweight the validation set too");
 tb(s, "Choosing the regularization strength on an unweighted validation set picks the strongest penalty for every α > 1, partly undoing the reweighting.", { x: M, y: 2.0, w: 11.5, h: 1.3, fontSize: 24, color: "BCC6D6" });
