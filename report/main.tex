@@ -438,7 +438,9 @@ $0.1$--$0.4$ larger than $\alpha^*$, and the curves for all $q$ cross at $\alpha
 $1$, i.e.\ group balancing leaves some reliance on the background. Projecting the features to
 16--512 principal components moves the crossing to $1.1$--$1.3$ and keeps the loss of $\alpha^*$
 below $0.008$ (\cref{tab:wb}); this is consistent with reweighting being weaker in the
-high-dimensional regime \cite{sagawa2020overparam}, which we do not test further.
+high-dimensional regime \cite{sagawa2020overparam}.
+Group DRO \cite{sagawa2020dro} on the same features acts like $\alpha=1$ ($0.878$ at $q=0.1$,
+best worst-group accuracy $0.863$); it ignores $q$, so a known $q$ lets $\alpha^*$ beat it.
 
 
 \section{Discussion and limitations}
@@ -457,16 +459,15 @@ independent features and a known test correlation (or interval) for $\alpha^*$ a
 all of these. The Gaussian model is chosen so the predictions are exact, which limits external
 validity. E4 tests one image construction, one architecture and 3 seeds, and its prediction is
 qualitative near the switching points. On Waterbirds (E8) we test only the best-dial rule, with frozen features and a linear head; the
-measured best dial is systematically somewhat larger than predicted, which our theory does not explain. Group DRO is compared only in the synthetic model, and we did not
+measured best dial is systematically somewhat larger than predicted, which our theory does not explain. Group DRO is compared only in the synthetic model and on Waterbirds, and we did not
 compare with methods that infer groups or need several training environments such as IRM \cite{arjovsky2019irm}. Uncertainty intervals reflect seed variation in this simulation only.
 
 \section{Conclusion}
-In a model where the answer can be computed, the two common remedies for shortcut learning behave
-very differently: more data does not change OOD accuracy at all, while group reweighting moves the
-model along a closed-form frontier whose optimal point depends on the test environment; when only a range of test environments is known, the
-best point is the one nearest to a useless shortcut. The same
-identity predicts where a CNN on MNIST switches cues, and why fixing one labeled shortcut can make a
-model more fragile to an unlabeled one. On real photos (Waterbirds), the predicted best dial is within half a point of the best one.
+In a model where the answer can be computed, more data does not change OOD accuracy at all, while
+group reweighting moves the model along a closed-form frontier whose best point depends on the test
+environment (or, for a range of environments, is the one nearest to a useless shortcut). The same
+identity predicts where a CNN on MNIST switches cues, why fixing one labeled shortcut can expose an
+unlabeled one, and, on Waterbirds photos, a best dial within half a point of the best one.
 
 \paragraph{Code.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}; every number and
 figure is produced by the scripts listed in \cref{app:extra}.
