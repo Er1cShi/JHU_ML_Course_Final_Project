@@ -91,6 +91,8 @@ check one prediction on images.
   \item A minimax rule for an uncertain test environment (\cref{cor:minimax}, E6): move the
         training world to the point of the interval nearest $p=\tfrac12$; group balancing is
         minimax exactly when the direction of the shift is unknown.
+  \item A check on real photos (Waterbirds, E8): with frozen ResNet-50 features, the predicted best
+        dial $\alpha^*$ is within $0.005$ accuracy of the best dial in all five test environments.
 \end{enumerate}
 
 \section{Related work}
@@ -415,6 +417,30 @@ $\alpha_{\mathrm{mm}}=1.22$, $1.00$ and $0.56$, with worst-case accuracy $0.845$
 (predicted $0.846$, $0.841$, $0.861$). ERM's worst case is $0.385$, $0.522$ and $0.791$, and GB's is
 $0.838$ in all three; the mean gap to the prediction over all cells is $0.0025$ (maximum $0.009$).
 
+
+\subsection{E8: the best-dial rule on real photos (Waterbirds)}
+
+\Cref{prop:reweight} is a statement about weights, not about Gaussians: for any data, $w(\alpha)$ moves
+the training agreement rate to $p_\alpha$ exactly. Whether $\alpha^*=(p-q)/(p-\tfrac12)$ is then the best
+dial depends on the model, so we test it on Waterbirds \cite{sagawa2020dro}, where $Y$ is the bird type
+and $A$ the background. We freeze an ImageNet ResNet-50 \cite{he2016resnet} (2048-d features) and fit
+$L_2$ logistic regression. The training set is the official training split made class-balanced
+(all 1113 waterbirds and 1113 resampled landbirds), with $p=0.95$ in each class; validation is
+reweighted to $p_\alpha$ as in E3; the test world $q$ is class-balanced with $P(A=Y)=q$, and its
+accuracy is computed exactly from the four test-group accuracies. Nothing is fitted to these data
+to make the prediction.
+
+Over $q\in\{0.95,0.8,0.5,0.3,0.1\}$ and 10 resamples, using $\alpha^*$ loses at most $0.005$ accuracy
+against the best $\alpha$ on a grid of step $0.1$ (\cref{tab:wb} and \cref{fig:wb} in \cref{app:extra}).
+When the background flips ($q=0.1$), ERM reaches $0.696$, group balancing $0.871$ and $\alpha^*=1.89$
+$0.917$ (best: $0.922$ at $\alpha=2.1$). The rule is not exact: the measured best $\alpha$ is
+$0.1$--$0.4$ larger than $\alpha^*$, and the curves for all $q$ cross at $\alpha\approx1.5$ rather than at
+$1$, i.e.\ group balancing leaves some reliance on the background. Projecting the features to
+16--512 principal components moves the crossing to $1.1$--$1.3$ and keeps the loss of $\alpha^*$
+below $0.008$ (\cref{tab:wb}); this is consistent with reweighting being weaker in the
+high-dimensional regime \cite{sagawa2020overparam}, which we do not test further.
+
+
 \section{Discussion and limitations}
 \label{sec:discussion}
 
@@ -430,7 +456,8 @@ group labels it uses: reweighting moves the labeled shortcut and nothing else (\
 independent features and a known test correlation (or interval) for $\alpha^*$ and $\alpha_{\mathrm{mm}}$; real spurious attributes are rarely
 all of these. The Gaussian model is chosen so the predictions are exact, which limits external
 validity. E4 tests one image construction, one architecture and 3 seeds, and its prediction is
-qualitative near the switching points. Group DRO is compared only in the synthetic model, and we did not
+qualitative near the switching points. On Waterbirds (E8) we test only the best-dial rule, with frozen features and a linear head; the
+measured best dial is systematically somewhat larger than predicted, which our theory does not explain. Group DRO is compared only in the synthetic model, and we did not
 compare with methods that infer groups or need several training environments such as IRM \cite{arjovsky2019irm}. Uncertainty intervals reflect seed variation in this simulation only.
 
 \section{Conclusion}
@@ -439,7 +466,7 @@ very differently: more data does not change OOD accuracy at all, while group rew
 model along a closed-form frontier whose optimal point depends on the test environment; when only a range of test environments is known, the
 best point is the one nearest to a useless shortcut. The same
 identity predicts where a CNN on MNIST switches cues, and why fixing one labeled shortcut can make a
-model more fragile to an unlabeled one.
+model more fragile to an unlabeled one. On real photos (Waterbirds), the predicted best dial is within half a point of the best one.
 
 \paragraph{Code.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}; every number and
 figure is produced by the scripts listed in \cref{app:extra}.
@@ -454,7 +481,7 @@ wrote the data generator, training and analysis code, derived the propositions i
 \cref{sec:theory}, ran the experiments, produced the figures and drafted this report. Its
 derivations were checked by independent numerical routes in the code: Monte Carlo against
 \eqref{eq:acc}, numerical integration against the sign approximation, and a 2-million-sample fit for
-the population logistic minimizer. Human judgment chose the topic, asked for the MNIST experiment
+the population logistic minimizer. Human judgment chose the topic, asked for the MNIST experiment, the Waterbirds check
 and the closed-form frontier as the originality direction, and decided what to report.
 \textit{[Edit before submission: describe which derivations and citations you checked by hand,
 what you changed or rejected, and how you prompted.]}
@@ -611,11 +638,52 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
   figures.}
 \end{figure}
 
+\begin{table}[h]
+  \centering
+  \small
+  \caption{E8, Waterbirds. Top: best $\alpha$ against the prediction $\alpha^*$ (2048-d features).
+  Bottom: across feature dimensions, the largest accuracy lost by using $\alpha^*$ over the five $q$,
+  and the $\alpha$ where all test worlds have equal accuracy (1 in the theory). Mean of 10 resamples.}
+  \label{tab:wb}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    test world $q$ & 0.95 & 0.8 & 0.5 & 0.3 & 0.1 \\
+    \midrule
+    predicted $\alpha^*$ & 0 & 0.33 & 1.00 & 1.44 & 1.89 \\
+    measured best $\alpha$ & 0.0 & 0.4 & 1.4 & 1.7 & 2.1 \\
+    accuracy at $\alpha^*$ / best & .956/.956 & .924/.925 & .898/.901 & .898/.902 & .917/.922 \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{4pt}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    dim & loss of $\alpha^*$ & crossing \\
+    \midrule
+    16 & .001 & 1.25 \\
+    32 & .004 & 1.24 \\
+    64 & .000 & 1.10 \\
+    128 & .000 & 1.08 \\
+    256 & .005 & 1.24 \\
+    512 & .008 & 1.34 \\
+    2048 & .005 & 1.49 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.62\linewidth]{fig9_waterbirds.pdf}
+  \caption{E8, Waterbirds: accuracy against $\alpha$ in five test worlds (2048-d ResNet-50 features).
+  Dotted: predicted $\alpha^*$; stars: measured best. Curves cross near $\alpha=1.5$ instead of $1$.}
+  \label{fig:wb}
+\end{figure}
+
 \paragraph{Implementation.} Logistic regression uses scikit-learn's L-BFGS solver (tolerance
 $10^{-6}$, at most 1000 iterations); all 1350 candidate fits in E1 and all E3 fits converged.
 Standardization is fitted on training data only. Seeds 0--9 index the training pool, validation and
 test sets; smaller training sets are prefixes of the pool. Bootstrap intervals resample the 10 seed-level
-paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each, E7 (Group DRO) about 4\,min on a laptop CPU; E4 takes
+paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each, E7 (Group DRO) about 4\,min on a laptop CPU; E8 needs a 10\,min feature extraction and 11\,min of fits on 4 CPU cores; E4 takes
 about 4\,min.
 
 \end{document}

@@ -43,6 +43,7 @@ src/
   multi_shortcut.py   E5 (two shortcuts, only one reweighted)
   robust_alpha.py     E6 (minimax alpha for an interval of test correlations)
   group_dro.py        E7 (Group DRO baseline)
+  waterbirds.py       E8 (Waterbirds real photos: best-dial rule with frozen ResNet-50 features)
   analysis.py         summary tables, paired bootstrap CIs, figures 1-6
 results/              CSV outputs (results.csv, e3_alpha.csv, e4_mnist.csv, e5_multi.csv, e6_robust.csv, e7_group_dro.csv, summaries)
 figures/              fig1-fig6
@@ -66,6 +67,10 @@ python src/mnist_shortcut.py       # E4 -> results/e4_mnist.csv (~4 min on CPU)
 python src/multi_shortcut.py       # E5 -> results/e5_multi.csv (~20 s)
 python src/robust_alpha.py         # E6 -> results/e6_robust.csv (~20 s)
 python src/group_dro.py            # E7 -> results/e7_group_dro.csv (~4 min)
+# E8 needs torch/torchvision, the Waterbirds tarball (WILDS/CodaLab, waterbird_complete95_forest2water2)
+# and ResNet-50 ImageNet weights:
+python src/waterbirds.py --extract PATH/TO/waterbirds --weights resnet50-0676ba61.pth   # ~10 min -> data/
+python src/waterbirds.py            # E8 -> results/e8_*.csv (~11 min); add --pca K for K-dim features
 python src/analysis.py             # tables + figures/ (~40 s)
 ```
 
