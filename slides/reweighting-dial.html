@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reweighting Dial</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a live figure for a 6-minute class talk, shown on a projector
+   IDEA the slide's dial made real: turn alpha, watch the training world and the two accuracies move
+   PICTURE one large chart of accuracy vs alpha (theory curves + measured dots) with a moving cursor
+   COLOUR white ground, ink #14213d, blue #2a78d6 (normal test), amber #b86a0b (flipped test / shortcut), grey theory
+   TYPE Inter Tight display + Inter text
+   LAYOUT laptop: chart 2/3 left, readouts 1/3 right, dial full width under; phone: title, chart, dial, readouts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151f);--ink:light-dark(#14213d,#e9edf3);--muted:light-dark(#4a5568,#a3adbd);--rule:light-dark(#e1e4ea,#2a3342);--panel:light-dark(#f4f6f9,#182030);--blue:light-dark(#2a78d6,#6aa6ef);--amber:light-dark(#b86a0b,#f0a64a);--grey:light-dark(#8a96ab,#7c879b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.fig{position:relative;min-height:400px;border:1px solid var(--rule);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Inter,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:12px;padding:16px 18px}
+.big{font:700 clamp(34px,4vw,48px)/1.05 "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lab{font-size:14px;color:var(--muted)}
+.world{height:28px;border-radius:6px;overflow:hidden;display:flex;margin:10px 0 6px}
+.world div{transition:width .15s}
+.agree{background:var(--amber)}.dis{background:var(--blue)}
+.key{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);gap:8px}
+.dial{margin-top:22px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center}
+.dial label{font:600 18px "Inter Tight",Inter,sans-serif;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink);cursor:pointer}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.presets button:hover{border-color:var(--ink)}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.weights{font-size:14px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}.dial{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+</head><body>
+<div class="band">
+  <h1>Turn the reweighting dial</h1>
+  <p class="sub">Training data has the shortcut agreeing with the label p = 95% of the time. The dial α gives rare examples (shortcut wrong) more weight. Watch the reweighted “world” and both test accuracies change.</p>
+  <div class="grid">
+    <div class="fig" id="fig" aria-label="Accuracy against the dial alpha"></div>
+    <div class="side">
+      <div class="card">
+        <div class="lab">Reweighted training data: shortcut agrees with the label</div>
+        <div class="big" id="pa" style="color:var(--amber)">95%</div>
+        <div class="world"><div class="agree" id="wa"></div><div class="dis" id="wd"></div></div>
+        <div class="key"><span>shortcut agrees</span><span>shortcut wrong</span></div>
+        <div class="weights" id="wts"></div>
+      </div>
+      <div class="card">
+        <div class="lab">Accuracy on the normal test set (p = 0.95)</div>
+        <div class="big" id="accN" style="color:var(--blue)">96%</div>
+      </div>
+      <div class="card">
+        <div class="lab">Accuracy when the shortcut is flipped (p = 0.1)</div>
+        <div class="big" id="accF" style="color:var(--amber)">39%</div>
+      </div>
+    </div>
+  </div>
+  <div class="dial">
+    <label for="alpha">dial α = <span id="aval">0.00</span></label>
+    <input type="range" id="alpha" min="0" max="2.1" step="0.01" value="0">
+    <div class="presets" id="presets">
+      <button type="button" data-a="0">0 · normal</button>
+      <button type="button" data-a="1">1 · standard fix</button>
+      <button type="button" data-a="1.89">1.89 · over-balance</button>
+    </div>
+  </div>
+  <p class="note">Lines: our closed-form prediction, p<sub>α</sub> = p − α(p − ½) plugged into Acc = q·Φ(1 + c/2) + (1 − q)·Φ(1 − c/2), c = log(p<sub>α</sub>/(1 − p<sub>α</sub>)). Dots: measured logistic regression, n = 8000, mean of 10 seeds. α above 2.11 would need negative weights.</p>
+</div>
+
+<script>
+{
+const P = 0.95, QF = 0.1, AMAX = 2 * P / (2 * P - 1);
+const EXP = {alpha:[0,0.25,0.5,0.75,1,1.25,1.5,1.8889],id:[0.9578,0.9434,0.919,0.8856,0.8425,0.7876,0.7114,0.4879],rev:[0.3859,0.6151,0.72,0.7901,0.8402,0.877,0.9043,0.9259]};
+const erf = x => { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; };
+const Phi = x => 0.5 * (1 + erf(x / Math.SQRT2));
+const pAlpha = a => P - a * (P - 0.5);
+const acc = (pa, q) => { pa = Math.min(1 - 1e-9, Math.max(1e-9, pa)); const c = Math.log(pa / (1 - pa)); return q * Phi(1 + c / 2) + (1 - q) * Phi(1 - c / 2); };
+const fig = document.getElementById('fig'), slider = document.getElementById('alpha');
+const pct = v => Math.round(v * 100) + '%';
+let A = 0;
+const draw = () => {
+  const W = fig.clientWidth, H = fig.clientHeight, m = {l: 56, r: 20, t: 22, b: 52};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, ymin = 0;
+  const X = a => m.l + a / 2.1 * iw, Y = v => m.t + (1 - (v - ymin) / (1 - ymin)) * ih;
+  const pts = q => { let d = ''; for (let i = 0; i <= 210; i++) { const a = i / 100; d += (i ? 'L' : 'M') + X(a).toFixed(1) + ',' + Y(acc(pAlpha(a), q)).toFixed(1); } return d; };
+  let g = '';
+  for (let v = 0; v <= 1.001; v += 0.2) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${m.l - 8}" y="${Y(v) + 5}" text-anchor="end">${Math.round(v * 100)}%</text>`;
+  const ticks = W < 520 ? [0, 1, 2] : [0, 0.5, 1, 1.5, 2];
+  ticks.forEach(a => g += `<text x="${X(a)}" y="${H - m.b + 22}" text-anchor="middle">${a}</text>`);
+  g += `<text x="${m.l + iw / 2}" y="${H - 10}" text-anchor="middle">dial α  (0 = normal training, 1 = standard fix)</text>`;
+  g += `<line x1="${X(1)}" x2="${X(1)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--rule)" stroke-dasharray="4 4"/>`;
+  g += `<path d="${pts(P)}" fill="none" stroke="var(--blue)" stroke-width="3"/>`;
+  g += `<path d="${pts(QF)}" fill="none" stroke="var(--amber)" stroke-width="3"/>`;
+  EXP.alpha.forEach((a, i) => { g += `<circle cx="${X(a)}" cy="${Y(EXP.id[i])}" r="5" fill="var(--bg)" stroke="var(--blue)" stroke-width="2"/><circle cx="${X(a)}" cy="${Y(EXP.rev[i])}" r="5" fill="var(--bg)" stroke="var(--amber)" stroke-width="2"/>`; });
+  const an = acc(pAlpha(A), P), af = acc(pAlpha(A), QF);
+  g += `<line x1="${X(A)}" x2="${X(A)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink)" stroke-width="2"/>`;
+  g += `<circle cx="${X(A)}" cy="${Y(an)}" r="8" fill="var(--blue)"/><circle cx="${X(A)}" cy="${Y(af)}" r="8" fill="var(--amber)"/>`;
+  g += `<text x="${X(0.05)}" y="${Y(acc(P, P)) - 12}" style="fill:var(--blue);font-weight:600">normal test</text>`;
+  g += `<text x="${X(0.12)}" y="${Y(acc(P, QF)) + 6}" style="fill:var(--amber);font-weight:600">flipped test</text>`;
+  fig.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+};
+const update = a => {
+  A = Math.min(AMAX, Math.max(0, a));
+  const pa = pAlpha(A), wMaj = 1 - A + A / (2 * P), wMin = 1 - A + A / (2 * (1 - P));
+  document.getElementById('aval').textContent = A.toFixed(2);
+  document.getElementById('pa').textContent = pct(pa);
+  document.getElementById('wa').style.width = (pa * 100) + '%';
+  document.getElementById('wd').style.width = ((1 - pa) * 100) + '%';
+  document.getElementById('wts').textContent = `weight per example: rare ${wMin.toFixed(2)} · common ${Math.max(0, wMaj).toFixed(2)}`;
+  document.getElementById('accN').textContent = pct(acc(pa, P));
+  document.getElementById('accF').textContent = pct(acc(pa, QF));
+  document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.a - A) < 0.005)));
+  draw();
+};
+slider.addEventListener('input', () => update(+slider.value));
+document.getElementById('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; slider.value = b.dataset.a; update(+b.dataset.a); });
+const ro = new ResizeObserver(draw); ro.observe(fig);
+update(0);
+}
+</script>
+</body></html>
