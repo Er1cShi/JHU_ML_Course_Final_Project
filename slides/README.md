@@ -20,3 +20,5 @@ node build.js ../Shortcut_Learning_Presentation.pptx
 ```
 
 `archive_html/` holds the earlier HTML version of the deck and is no longer maintained.
+
+**Note (2026-12-07):** from v5 on, the deck is edited by hand in PowerPoint and the committed `.pptx` is the source of truth. `build/build.js` reproduces an earlier state and should not be re-run over it.
