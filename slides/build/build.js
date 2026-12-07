@@ -92,14 +92,18 @@ s.addNotes("(about 15 s) Hi everyone. Our project asks why a model that looks gr
 // 2 motivation: what is a shortcut
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
 head(s, "MOTIVATION", "A model scores 95% by reading the wrong cue");
-tb(s, "Training images (MNIST 0 and 1, with a corner square we added)", { x: M, y: 1.95, w: 5.5, h: 0.5, fontSize: 16, color: C.text2 });
-const groups = [["y1_a1", "\"1\" + dark square", "very common"], ["y-1_a-1", "\"0\" + light square", "very common"], ["y1_a-1", "\"1\" + light square", "rare"], ["y-1_a1", "\"0\" + dark square", "rare"]];
-groups.forEach((g, gi) => {
-  const y = 2.6 + gi * 1.07;
-  for (let k = 0; k < 2; k++) s.addImage({ path: TILE(`${g[0]}_${k}.png`), x: M + k * 1.08, y, w: 0.97, h: 0.97, altText: g[1], objectName: `${g[0]} sample ${k + 1}` });
-  tb(s, g[1], { x: M + 2.3, y: y + 0.12, w: 3.0, h: 0.45, fontSize: 19, bold: true });
-  tb(s, g[2], { x: M + 2.3, y: y + 0.55, w: 3.0, h: 0.4, fontSize: 16, color: g[2] === "rare" ? C.accent4 : C.accent5 });
+tb(s, "Training data: MNIST 0s and 1s + a corner square we added", { x: M, y: 1.95, w: 5.5, h: 0.45, fontSize: 16, color: C.text2 });
+tb(s, "dark square", { x: 1.85, y: 2.45, w: 1.9, h: 0.4, fontSize: 17, bold: true, align: "center" });
+tb(s, "light square", { x: 3.95, y: 2.45, w: 1.9, h: 0.4, fontSize: 17, bold: true, align: "center" });
+// cells: [row label, tile, share, common?] -- only examples whose digit matches the label
+[[0, 0, "y1_a1_1.png", true], [0, 1, "y1_a-1_0.png", false], [1, 0, "y-1_a1_0.png", false], [1, 1, "y-1_a-1_2.png", true]].forEach(([r, c, f, common]) => {
+  const x = 2.0 + c * 2.1, y = 2.9 + r * 1.95;
+  s.addShape(pres.shapes.RECTANGLE, { x: x - 0.05, y: y - 0.05, w: 1.55, h: 1.55, fill: { color: "FFFFFF" }, line: { color: "C9CFD8", width: 1 }, objectName: `frame ${r}${c}` });
+  s.addImage({ path: TILE(f), x, y, w: 1.45, h: 1.45, altText: (r ? "label 0" : "label 1") + (c ? ", light square" : ", dark square"), objectName: `grid ${r}${c}` });
+  tb(s, common ? "47.5% · common" : "2.5% · rare", { x: x - 0.25, y: y + 1.48, w: 1.95, h: 0.35, fontSize: 15, bold: !common, color: common ? C.accent5 : C.accent4, align: "center" });
 });
+tb(s, "label 1", { x: M, y: 3.4, w: 1.2, h: 0.45, fontSize: 18, bold: true });
+tb(s, "label 0", { x: M, y: 5.35, w: 1.2, h: 0.45, fontSize: 18, bold: true });
 card(s, 6.3, 1.95, 6.43, 4.85, "EEF1F5", "motivation card");
 tb(s, [{ text: "In training", options: { bold: true, breakLine: true } },
   { text: "the square matches the label ", options: {} }, { text: "95%", options: { bold: true, color: C.accent4 } }, { text: " of the time; the digit only ", options: {} }, { text: "75%", options: { bold: true, color: C.accent5 } }, { text: " (we flipped 25% of labels on purpose).", options: {} }],
@@ -107,7 +111,7 @@ tb(s, [{ text: "In training", options: { bold: true, breakLine: true } },
 tb(s, [{ text: "At test time", options: { bold: true, breakLine: true } }, { text: "we swap the square colors. A normally trained CNN:" }], { x: 6.65, y: 3.85, w: 5.8, h: 1.0, fontSize: 22 });
 tb(s, "95% → 10%", { x: 6.65, y: 4.85, w: 5.8, h: 0.95, fontSize: 56, bold: true, color: C.accent4 });
 tb(s, [{ text: "Shortcut", options: { bold: true } }, { text: " = a feature that predicts the label in training but not after deployment." }], { x: 6.65, y: 5.85, w: 5.8, h: 0.85, fontSize: 18, color: C.text2 });
-s.addNotes("(about 50 s) Here is the problem. These are MNIST zeros and ones, and we added a small square in the corner. In training, a dark square almost always goes with a one and a light square with a zero: 95 percent of the time. The digit itself only matches the label 75 percent of the time, because we flipped a quarter of the labels. So for the model, the square is the easier and more reliable cue. A normally trained CNN learns the square. When we swap the square colors at test time, accuracy drops from 95 to 10 percent. A feature like this, which works in training but not after deployment, is called a shortcut.");
+s.addNotes("(about 50 s) Here is the problem. These are MNIST zeros and ones, and we added a small square in the corner. On the left are the four kinds of training images. A one with a dark square and a zero with a light square are common, 95 percent together; the other two combinations are rare. So the square alone predicts the label 95 percent of the time. The digit itself only matches the label 75 percent of the time, because we flipped a quarter of the labels. So for the model, the square is the easier and more reliable cue. A normally trained CNN learns the square. When we swap the square colors at test time, accuracy drops from 95 to 10 percent. A feature like this, which works in training but not after deployment, is called a shortcut.");
 
 // 3 questions + toy model
 s = pres.addSlide({ masterName: "Content", sectionTitle: "Talk" });
