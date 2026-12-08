@@ -91,7 +91,7 @@ check one prediction on images.
   \item A minimax rule for an uncertain test environment (\cref{cor:minimax}, E6): move the
         training world to the point of the interval nearest $p=\tfrac12$; group balancing is
         minimax exactly when the direction of the shift is unknown.
-  \item A check on real photos (Waterbirds, E8): with frozen ResNet-50 features, the predicted best
+  \item A check on real photos (Waterbirds and CelebA, E8): with frozen ResNet-50 features, the predicted best
         dial $\alpha^*$ is within $0.005$ accuracy of the best dial in all five test environments.
 \end{enumerate}
 
@@ -418,7 +418,7 @@ $\alpha_{\mathrm{mm}}=1.22$, $1.00$ and $0.56$, with worst-case accuracy $0.845$
 $0.838$ in all three; the mean gap to the prediction over all cells is $0.0025$ (maximum $0.009$).
 
 
-\subsection{E8: the best-dial rule on real photos (Waterbirds)}
+\subsection{E8: the best-dial rule on real photos (Waterbirds, CelebA)}
 
 \Cref{prop:reweight} is a statement about weights, not about Gaussians: for any data, $w(\alpha)$ moves
 the training agreement rate to $p_\alpha$ exactly. Whether $\alpha^*=(p-q)/(p-\tfrac12)$ is then the best
@@ -431,16 +431,16 @@ accuracy is computed exactly from the four test-group accuracies. Nothing is fit
 to make the prediction.
 
 Over $q\in\{0.95,0.8,0.5,0.3,0.1\}$ and 10 resamples, using $\alpha^*$ loses at most $0.005$ accuracy
-against the best $\alpha$ on a grid of step $0.1$ (\cref{tab:wb} and \cref{fig:wb} in \cref{app:extra}).
-When the background flips ($q=0.1$), ERM reaches $0.696$, group balancing $0.871$ and $\alpha^*=1.89$
-$0.917$ (best: $0.922$ at $\alpha=2.1$). The rule is not exact: the measured best $\alpha$ is
-$0.1$--$0.4$ larger than $\alpha^*$, and the curves for all $q$ cross at $\alpha\approx1.5$ rather than at
-$1$, i.e.\ group balancing leaves some reliance on the background. Projecting the features to
-16--512 principal components moves the crossing to $1.1$--$1.3$ and keeps the loss of $\alpha^*$
-below $0.008$ (\cref{tab:wb}); this is consistent with reweighting being weaker in the
-high-dimensional regime \cite{sagawa2020overparam}.
-Group DRO \cite{sagawa2020dro} on the same features acts like $\alpha=1$ ($0.878$ at $q=0.1$,
-best worst-group accuracy $0.863$); it ignores $q$, so a known $q$ lets $\alpha^*$ beat it.
+against the best $\alpha$ on a grid of step $0.1$ (\cref{tab:wb,fig:wb} in \cref{app:extra}).
+When the background flips ($q=0.1$), ERM reaches $0.696$, group balancing $0.871$, Group DRO
+\cite{sagawa2020dro} $0.878$ and $\alpha^*=1.89$ $0.917$ (best: $0.922$ at $\alpha=2.1$). The rule is not
+exact: the best $\alpha$ is $0.1$--$0.4$ larger than $\alpha^*$ and the curves for all $q$ cross at
+$\alpha\approx1.5$ rather than $1$, i.e.\ group balancing leaves some reliance on the background; with
+16--512 PCA features the crossing moves to $1.1$--$1.3$, consistent with reweighting being weaker in
+high dimensions \cite{sagawa2020overparam}. Group DRO ignores $q$, so a known $q$ lets $\alpha^*$ beat it.
+On CelebA \cite{liu2015celeba} ($Y$ = blond hair, $A$ = gender, 4211 training images per class) the
+picture repeats: $\alpha^*$ loses at most $0.004$; flipped, ERM gets $0.648$, group balancing $0.817$,
+Group DRO $0.833$ and $\alpha^*$ $0.890$ (best $0.892$ at $\alpha=1.8$); curves cross at $\alpha\approx1.4$.
 
 
 \section{Discussion and limitations}
@@ -458,8 +458,8 @@ group labels it uses: reweighting moves the labeled shortcut and nothing else (\
 independent features and a known test correlation (or interval) for $\alpha^*$ and $\alpha_{\mathrm{mm}}$; real spurious attributes are rarely
 all of these. The Gaussian model is chosen so the predictions are exact, which limits external
 validity. E4 tests one image construction, one architecture and 3 seeds, and its prediction is
-qualitative near the switching points. On Waterbirds (E8) we test only the best-dial rule, with frozen features and a linear head; the
-measured best dial is systematically somewhat larger than predicted, which our theory does not explain. Group DRO is compared only in the synthetic model and on Waterbirds, and we did not
+qualitative near the switching points. On Waterbirds and CelebA (E8) we test only the best-dial rule, with frozen features and a linear head; the
+best dial is often a bit larger than predicted, which our theory does not explain. Group DRO is compared only in the synthetic model and on these two benchmarks, and we did not
 compare with methods that infer groups or need several training environments such as IRM \cite{arjovsky2019irm}. Uncertainty intervals reflect seed variation in this simulation only.
 
 \section{Conclusion}
@@ -467,7 +467,7 @@ In a model where the answer can be computed, more data does not change OOD accur
 group reweighting moves the model along a closed-form frontier whose best point depends on the test
 environment (or, for a range of environments, is the one nearest to a useless shortcut). The same
 identity predicts where a CNN on MNIST switches cues, why fixing one labeled shortcut can expose an
-unlabeled one, and, on Waterbirds photos, a best dial within half a point of the best one.
+unlabeled one, and, on Waterbirds and CelebA, a best dial within half a point of the best.
 
 \paragraph{Code.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}; every number and
 figure is produced by the scripts listed in \cref{app:extra}.
@@ -482,7 +482,7 @@ wrote the data generator, training and analysis code, derived the propositions i
 \cref{sec:theory}, ran the experiments, produced the figures and drafted this report. Its
 derivations were checked by independent numerical routes in the code: Monte Carlo against
 \eqref{eq:acc}, numerical integration against the sign approximation, and a 2-million-sample fit for
-the population logistic minimizer. Human judgment chose the topic, asked for the MNIST experiment, the Waterbirds check
+the population logistic minimizer. Human judgment chose the topic, asked for the MNIST experiment, the Waterbirds and CelebA checks
 and the closed-form frontier as the originality direction, and decided what to report.
 \textit{[Edit before submission: describe which derivations and citations you checked by hand,
 what you changed or rejected, and how you prompted.]}
@@ -642,7 +642,7 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 \begin{table}[h]
   \centering
   \small
-  \caption{E8, Waterbirds. Top: best $\alpha$ against the prediction $\alpha^*$ (2048-d features).
+  \caption{E8, Waterbirds (and CelebA, last two rows of the top table). Top: best $\alpha$ against the prediction $\alpha^*$ (2048-d features).
   Bottom: across feature dimensions, the largest accuracy lost by using $\alpha^*$ over the five $q$,
   and the $\alpha$ where all test worlds have equal accuracy (1 in the theory). Mean of 10 resamples.}
   \label{tab:wb}
@@ -653,6 +653,9 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
     predicted $\alpha^*$ & 0 & 0.33 & 1.00 & 1.44 & 1.89 \\
     measured best $\alpha$ & 0.0 & 0.4 & 1.4 & 1.7 & 2.1 \\
     accuracy at $\alpha^*$ / best & .956/.956 & .924/.925 & .898/.901 & .898/.902 & .917/.922 \\
+    \midrule
+    CelebA: best $\alpha$ & 0.0 & 0.4 & 1.3 & 1.6 & 1.8 \\
+    CelebA: acc.\ at $\alpha^*$ / best & .961/.961 & .915/.916 & .867/.870 & .865/.869 & .890/.892 \\
     \bottomrule
   \end{tabular}
 
@@ -680,11 +683,18 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
   \label{fig:wb}
 \end{figure}
 
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.62\linewidth]{fig10_celeba.pdf}
+  \caption{E8, CelebA (blond hair vs.\ gender): as \cref{fig:wb}. Curves cross near $\alpha=1.4$.}
+  \label{fig:celeba}
+\end{figure}
+
 \paragraph{Implementation.} Logistic regression uses scikit-learn's L-BFGS solver (tolerance
 $10^{-6}$, at most 1000 iterations); all 1350 candidate fits in E1 and all E3 fits converged.
 Standardization is fitted on training data only. Seeds 0--9 index the training pool, validation and
 test sets; smaller training sets are prefixes of the pool. Bootstrap intervals resample the 10 seed-level
-paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each, E7 (Group DRO) about 4\,min on a laptop CPU; E8 needs a 10\,min feature extraction and 11\,min of fits on 4 CPU cores; E4 takes
+paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each, E7 (Group DRO) about 4\,min on a laptop CPU; E8 needs a 10\,min feature extraction and 11\,min of fits on 4 CPU cores (CelebA: 30 and 47\,min); E4 takes
 about 4\,min.
 
 \end{document}

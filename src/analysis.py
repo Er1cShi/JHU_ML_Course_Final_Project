@@ -302,7 +302,7 @@ def fig_robust(e6s):
     save(fig, "fig8_robust_alpha")
 
 
-def fig_waterbirds(curves, best):
+def fig_waterbirds(curves, best, name="Waterbirds", out="fig9_waterbirds"):
     """E8: Waterbirds (ResNet-50 features). Accuracy vs alpha in several test worlds; predicted best dial."""
     cols = {0.1: "#eb6834", 0.3: "#d4a017", 0.5: "#7a3db8", 0.8: "#1f9e89", 0.95: "#2a78d6"}
     fig, ax = plt.subplots(figsize=(4.6, 2.7))
@@ -312,13 +312,13 @@ def fig_waterbirds(curves, best):
         b = best[best.q == q].iloc[0]
         ax.axvline(b.alpha_pred, color=col, ls=":", lw=1)
         ax.plot([b.alpha_best], [b.acc_best], marker="*", ms=7, color=col, mec="white", mew=0.4, zorder=4)
-    ax.set_ylim(0.65, 0.97)
+    ax.set_ylim(min(0.65, curves[curves.alpha == 0]["mean"].min() - 0.01), 0.97)
     ax.set_xlabel("reweighting strength $\\alpha$  (0 = ERM, 1 = group balanced)")
     ax.set_ylabel("test accuracy in world $q$")
     ax.legend(frameon=False, fontsize=7, loc="lower center", ncol=5, bbox_to_anchor=(0.5, 1.0))
-    fig.text(0.5, -0.1, "Waterbirds, frozen ResNet-50 features, logistic regression, mean of 10 seeds; "
+    fig.text(0.5, -0.1, f"{name}, frozen ResNet-50 features, logistic regression, mean of 10 seeds; "
              "dotted: predicted $\\alpha^*=(p-q)/(p-1/2)$; star: measured best", ha="center", color=MUTED, fontsize=7)
-    save(fig, "fig9_waterbirds")
+    save(fig, out)
 
 
 def main():
@@ -340,6 +340,9 @@ def main():
         fig_robust(pd.read_csv(RES / "e6_summary.csv"))
     if (RES / "e8_curves.csv").exists():
         fig_waterbirds(pd.read_csv(RES / "e8_curves.csv"), pd.read_csv(RES / "e8_summary.csv"))
+    if (RES / "e9_curves.csv").exists():
+        fig_waterbirds(pd.read_csv(RES / "e9_curves.csv"), pd.read_csv(RES / "e9_summary.csv"),
+                       "CelebA", "fig10_celeba")
     err = (summ.acc_mean - summ.theory_acc).abs()
     print(f"settings: {len(summ)}; |measured - theory| mean {err.mean():.4f}, max {err.max():.4f}")
     print("wrote results/summary.csv, results/paired_diffs.csv, figures/fig1-4")
