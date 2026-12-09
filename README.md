@@ -20,7 +20,7 @@ Methods: ERM (L2 logistic regression), group-balanced reweighting `n / (4 n_g)` 
 
 ## Results brief
 
-A Chinese one-page-per-topic summary of data, methods, figures and results (E1–E11): [docs/Project_Results_Brief.pdf](docs/Project_Results_Brief.pdf).
+A Chinese summary (12 pages) of data, methods, figures and results (E1–E11): [docs/Project_Results_Brief.pdf](docs/Project_Results_Brief.pdf).
 
 ## Main results
 
