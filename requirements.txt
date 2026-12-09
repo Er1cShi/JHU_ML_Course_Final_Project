@@ -2,4 +2,5 @@ numpy>=1.24
 scikit-learn>=1.3
 pandas>=2.0
 matplotlib>=3.7
-torch>=2.0   # only needed for the MNIST experiment (E4)
+torch>=2.0   # needed for the MNIST experiments (E4, E11) and feature extraction (E8)
+torchvision>=0.15   # only for extracting ResNet-50 features (E8)

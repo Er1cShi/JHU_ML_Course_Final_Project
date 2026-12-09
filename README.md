@@ -5,7 +5,13 @@ JHU Machine Learning course final project (Fall 2026).
 A model trained where a "shortcut" feature is highly correlated with the label can score well
 in distribution and fail when that correlation changes. We study this in a synthetic setting
 where the optimal predictor is known in closed form, so every experiment can be checked
-against a theoretical prediction, and then test the main prediction on images (MNIST).
+against a theoretical prediction made before it is run. We then test the predictions on images
+(MNIST with a CNN) and on two real-photo benchmarks (Waterbirds, CelebA), and extend the theory to
+an unknown test world, noisy group labels and more than two classes.
+
+- Report (NeurIPS style, main text 8 pages): [report/main.pdf](report/main.pdf)
+- Results brief in Chinese (data, methods, figures, results): [docs/Project_Results_Brief.pdf](docs/Project_Results_Brief.pdf)
+- Slides, speech script, mock Q&A and the live reweighting-dial demo: [slides/](slides/)
 
 ## Setting
 
@@ -16,11 +22,12 @@ against a theoretical prediction, and then test the main prediction on images (M
 
 Methods: ERM (L2 logistic regression), group-balanced reweighting `n / (4 n_g)` over the four
 (Y, A) groups, a stable-feature-only reference, and the interpolation
-`w(alpha) = (1 - alpha) + alpha * n / (4 n_g)`.
+`w(alpha) = (1 - alpha) + alpha * n / (4 n_g)`. With K classes the groups are the K^2 cells (Y, A)
+and the weights are `(1 - alpha) + alpha * n / (K^2 n_g)`.
 
-## Results brief
-
-A Chinese summary (12 pages) of data, methods, figures and results (E1–E11): [docs/Project_Results_Brief.pdf](docs/Project_Results_Brief.pdf).
+The key identity: weighting by `w(alpha)` turns the training data into a world with
+`p_alpha = p - alpha (p - 1/K)`, so the best dial for a test world with `P(A = Y) = q` is
+`alpha* = (p - q) / (p - 1/K)` (K = 2 for binary), valid up to `alpha_max = K p / (K p - 1)`.
 
 ## Main results
 
@@ -30,6 +37,14 @@ A Chinese summary (12 pages) of data, methods, figures and results (E1–E11): [
 | E1 | Group balancing gives about `Phi(1) = 0.841` in every environment, at an ID cost of about 0.117 when `p = 0.95`. |
 | E3 | Reweighting by `w(alpha)` turns the training distribution into the environment `p_alpha = p - alpha (p - 1/2)`, so the whole ID/OOD trade-off is closed form; `alpha* = (p - p_test) / (p - 1/2)` is optimal for a known test environment (can exceed 1). C must be selected with the same alpha-weighted validation loss. |
 | E4 | On MNIST 0 vs 1 with a corner marker and 25% label noise, a CNN switches from the marker to the digit near the predicted `p_alpha = 0.75` and to the inverted marker near `p_alpha = 0.25`. |
+| E1b | Adding m shortcut-free examples to n training examples equals the dial at `alpha = m/(n+m)` (matches theory within 0.003). |
+| E5 | With a second, unlabeled shortcut, balancing the known one removes its counterweight: accuracy when the hidden shortcut flips falls from 0.92 to 0.67 at `alpha = 1`. |
+| E6 | If q is only known to lie in an interval, the minimax dial moves the training world to the point of the interval closest to 1/2; measured best alpha = predicted 1.22 / 1.00 / 0.56. |
+| E7 | Group DRO lands on the group-balanced point, as predicted. |
+| E8 | Real photos (frozen ResNet-50 features + logistic regression): `alpha*` is within 0.005 of the best dial on Waterbirds and CelebA. Reversed world (q = 0.1): Waterbirds ERM 0.696, balanced 0.871, Group DRO 0.878, `alpha*` 0.917; CelebA 0.648 / 0.817 / 0.833 / 0.890. |
+| E9 | q can be estimated from unlabeled test data (BBSE-style); the dial from the estimate loses at most 0.006 (toy), 0.0003 (Waterbirds), 0.001 (CelebA) against the dial from the true q. |
+| E10 | Noisy group labels shrink the reachable worlds in closed form; at `alpha = 1.89` reversed-world accuracy on Waterbirds falls from 0.917 to 0.871 / 0.832 / 0.767 at 5 / 10 / 20% noise. Groups inferred from ERM errors: the formula predicts the group mix but not the accuracy. |
+| E11 | K classes (toy K = 2/3/5/10, 10-class MNIST): `alpha*` within 0.0012 of the best in the toy; the gain from over-balancing shrinks with K (0.142 / 0.073 / 0.024 / 0.007 at q = 0) while under-balancing matters more. The 10-class CNN switches from the square to the digit gradually (halfway at alpha about 0.28 vs predicted 0.235). |
 
 Figures are in `figures/` (PDF for the report, PNG previews).
 
@@ -52,11 +67,16 @@ src/
   celeba.py           E8 on CelebA (blond hair vs. gender; dial sweep and Group DRO)
   extra_data.py       E1b: adding shortcut-free data = the dial at alpha = m/(n+m)
   estimate_q.py       E9: estimate the test correlation q from unlabeled test data, then set the dial
-  noisy_groups.py     E10: dial with noisy group labels (Prop. 6) and with groups inferred from ERM errors
+  noisy_groups.py     E10: dial with noisy group labels (Prop. 4) and with groups inferred from ERM errors
   multiclass.py       E11: K-class dial (p_alpha = p - alpha(p - 1/K)); toy K=2/3/5/10 and 10-class MNIST CNN
-  analysis.py         summary tables, paired bootstrap CIs, figures 1-6
-results/              CSV outputs (results.csv, e3_alpha.csv, e4_mnist.csv, e5_multi.csv, e6_robust.csv, e7_group_dro.csv, summaries)
-figures/              fig1-fig6
+  analysis.py         summary tables, paired bootstrap CIs, all figures
+  make_illustrations.py  data scatter, MNIST examples and pipeline illustrations (fig0_*)
+results/              CSV outputs of every experiment (results.csv, e3_*, e4_*, ... e13_*; *_summary.csv)
+figures/              fig0-fig13 (PDF for the report, PNG previews)
+report/               main.tex, references.bib, NeurIPS style file, compiled main.pdf
+docs/                 Project_Results_Brief.pdf (Chinese results brief)
+slides/               presentation .pptx, speech script, Mock_QA.pdf, reweighting-dial.html demo
+data/                 downloaded datasets and extracted features (not in git)
 ```
 
 ## Running (macOS / Linux / Windows)
