@@ -381,6 +381,39 @@ def fig_noisy_groups():
     save(fig, "fig12_noisy_groups")
 
 
+K_COLOR = {2: "#9cc3ef", 3: "#4f8fdc", 5: "#2a5fa8", 10: "#16457f"}
+
+
+def fig_multiclass():
+    """E13: K-class dial. Toy accuracy vs alpha/alpha_max per K; MNIST 10-class."""
+    from multiclass import P, alpha_max_k, alpha_star_k
+    mn = RES / "e13_multiclass_mnist.csv"
+    fig, axes = plt.subplots(1, 3 if mn.exists() else 2, figsize=(10.5, 3.1))
+    d = pd.read_csv(RES / "e13_multiclass_toy.csv")
+    for ax, q in zip(axes[:2], (0.0, 0.5)):
+        for K, c in K_COLOR.items():
+            t = d[(d.K == K) & (d.q == q)].groupby("alpha")[["acc", "theory_acc"]].mean().reset_index()
+            ax.plot(t.alpha, t.theory_acc, color=c, lw=1.2)
+            ax.plot(t.alpha, t.acc, color=c, marker="o", ms=3, lw=0, label=f"K={K}")
+            a = min(alpha_star_k(P, q, K), alpha_max_k(P, K) - 0.01)
+            ax.axvline(a, color=c, ls=":", lw=1)
+        ax.set_xlabel("$\\alpha$"); ax.set_ylabel("test accuracy")
+        ax.set_title(f"Toy, test world q={q} (dotted = $\\alpha^*$)", fontsize=9)
+    axes[0].legend(frameon=False, fontsize=7)
+    if mn.exists():
+        m = pd.read_csv(mn)
+        ax = axes[2]
+        for q, c in zip((0.95, 0.5, 0.0), ("#16457f", "#4f8fdc", "#eb6834")):
+            t = m[m.q == q].groupby("alpha")[["acc", "theory_acc"]].mean().reset_index()
+            ax.step(t.alpha, t.theory_acc, where="mid", color=c, lw=1, ls="--")
+            ax.plot(t.alpha, t.acc, color=c, marker="o", ms=3.5, lw=1, label=f"q={q}")
+        ax.axvline((P - 0.75) / (P - 0.1), color=MUTED, ls=":", lw=1)
+        ax.set_xlabel("$\\alpha$"); ax.set_ylabel("test accuracy")
+        ax.set_title("10-class MNIST (dashed = theory)", fontsize=9)
+        ax.legend(frameon=False, fontsize=7)
+    save(fig, "fig13_multiclass")
+
+
 def main():
     df = pd.read_csv(RES / "results.csv")
     summ = tables(df)
@@ -407,6 +440,8 @@ def main():
         fig_estimate_q()
     if (RES / "e12_toy.csv").exists():
         fig_noisy_groups()
+    if (RES / "e13_multiclass_toy.csv").exists():
+        fig_multiclass()
     err = (summ.acc_mean - summ.theory_acc).abs()
     print(f"settings: {len(summ)}; |measured - theory| mean {err.mean():.4f}, max {err.max():.4f}")
     print("wrote results/summary.csv, results/paired_diffs.csv, figures/fig1-4")

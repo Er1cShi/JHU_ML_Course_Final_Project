@@ -49,6 +49,7 @@ src/
   extra_data.py       E1b: adding shortcut-free data = the dial at alpha = m/(n+m)
   estimate_q.py       E9: estimate the test correlation q from unlabeled test data, then set the dial
   noisy_groups.py     E10: dial with noisy group labels (Prop. 6) and with groups inferred from ERM errors
+  multiclass.py       E11: K-class dial (p_alpha = p - alpha(p - 1/K)); toy K=2/3/5/10 and 10-class MNIST CNN
   analysis.py         summary tables, paired bootstrap CIs, figures 1-6
 results/              CSV outputs (results.csv, e3_alpha.csv, e4_mnist.csv, e5_multi.csv, e6_robust.csv, e7_group_dro.csv, summaries)
 figures/              fig1-fig6
@@ -85,6 +86,8 @@ python src/estimate_q.py --toy      # E9 toy -> results/e11_toy*.csv (~2 min)
 python src/estimate_q.py --real waterbirds   # E9 real (also: celeba) -> results/e11_<name>*.csv
 python src/noisy_groups.py --toy    # E10 toy -> results/e12_toy*.csv (~3 min)
 python src/noisy_groups.py --real waterbirds # E10 real (also: celeba) -> results/e12_<name>*.csv (30-60 min)
+python src/multiclass.py --toy       # E11 toy -> results/e13_multiclass_toy*.csv (~9 min)
+python src/multiclass.py --mnist     # E11 10-class MNIST CNN -> results/e13_multiclass_mnist.csv (~25 min CPU)
 python src/analysis.py             # tables + figures/ (~40 s)
 ```
 
