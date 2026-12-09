@@ -18,6 +18,10 @@ Methods: ERM (L2 logistic regression), group-balanced reweighting `n / (4 n_g)` 
 (Y, A) groups, a stable-feature-only reference, and the interpolation
 `w(alpha) = (1 - alpha) + alpha * n / (4 n_g)`.
 
+## Results brief
+
+A Chinese one-page-per-topic summary of data, methods, figures and results (E1–E11): [docs/Project_Results_Brief.pdf](docs/Project_Results_Brief.pdf).
+
 ## Main results
 
 | | Finding |
