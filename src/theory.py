@@ -145,3 +145,68 @@ def worst_group_alpha_sign(p: float, alpha: float) -> float:
     """Worst (Y, A) group accuracy: the minority groups, Phi(1 - c/2) (for c >= 0)."""
     c = c_p(p_alpha(p, alpha))
     return min(Phi(1 + c / 2), Phi(1 - c / 2))
+
+
+# ---------------------------------------------------------------------------
+# E11: estimating the test correlation q from unlabeled test data.
+# For any fixed classifier f and an observed attribute A_hat, the rate
+# r(q) = P_q(f(X) = A_hat) is linear in q when only the group proportions
+# change:  r(q) = q * a + (1 - q) * b,  a = P(f = A_hat | A = Y), b = P(f = A_hat | A != Y)
+# (class-balanced worlds). a and b are estimated on labeled validation data.
+# ---------------------------------------------------------------------------
+
+def q_from_agreement(r: float, a: float, b: float) -> float:
+    """Moment estimator q_hat = (r - b) / (a - b), clipped to [0, 1]."""
+    return float(np.clip((r - b) / (a - b), 0.0, 1.0))
+
+
+def regret_sign(p_test: float, r: float) -> float:
+    """Acc(q, q) - Acc(r, q) in the sign approximation: the cost of training for
+    agreement r when the test agreement is q. Zero with zero slope at r = q."""
+    def acc(rr, q):
+        c = c_p(rr)
+        return q * Phi(1 + c / 2) + (1 - q) * Phi(1 - c / 2)
+    return acc(p_test, p_test) - acc(r, p_test)
+
+
+# ---------------------------------------------------------------------------
+# E12: reweighting with noisy group labels.
+# A_hat is a noisy copy of A, independent of X given (Y, A):
+#   eta_c = P(A_hat != Y | A = Y)   (common examples labeled rare)
+#   eta_r = P(A_hat  = Y | A != Y)  (rare examples labeled common)
+# The weights w(alpha) are computed from the noisy groups. Total weight stays 1
+# and the within-true-group distributions are unchanged, so the weighted data is
+# the environment with agreement p_eff(alpha) = p - alpha (p - m), where m is
+# p_eff at alpha = 1 (> 1/2 whenever eta_c > 0).
+# ---------------------------------------------------------------------------
+
+def noisy_rates(p: float, eta_c: float, eta_r: float):
+    pt = p * (1 - eta_c) + (1 - p) * eta_r              # P(A_hat = Y)
+    pi_c = p * (1 - eta_c) / pt                         # P(A = Y | A_hat = Y)
+    pi_r = p * eta_c / (1 - pt)                         # P(A = Y | A_hat != Y)
+    return pt, pi_c, pi_r
+
+
+def p_eff(p: float, alpha: float, eta_c: float, eta_r: float | None = None) -> float:
+    eta_r = eta_c if eta_r is None else eta_r
+    pt, _, _ = noisy_rates(p, eta_c, eta_r)
+    w_c = (1 - alpha) + alpha / (2 * pt)
+    w_r = (1 - alpha) + alpha / (2 * (1 - pt))
+    return p * ((1 - eta_c) * w_c + eta_c * w_r)
+
+
+def m_noisy(p: float, eta_c: float, eta_r: float | None = None) -> float:
+    return p_eff(p, 1.0, eta_c, eta_r)
+
+
+def alpha_max_noisy(p: float, eta_c: float, eta_r: float | None = None) -> float:
+    eta_r = eta_c if eta_r is None else eta_r
+    pt, _, _ = noisy_rates(p, eta_c, eta_r)
+    return 2 * pt / (2 * pt - 1)
+
+
+def alpha_star_noisy(p: float, q: float, eta_c: float, eta_r: float | None = None) -> float:
+    """Corrected best dial: solve p_eff(alpha) = q, clipped to the feasible range
+    [0, alpha_max_noisy]; below pi_r no group reweighting can reach q."""
+    a = (p - q) / (p - m_noisy(p, eta_c, eta_r))
+    return float(np.clip(a, 0.0, alpha_max_noisy(p, eta_c, eta_r)))

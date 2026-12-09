@@ -46,6 +46,9 @@ src/
   waterbirds.py       E8 (Waterbirds real photos: best-dial rule with frozen ResNet-50 features)
   waterbirds_dro.py   E8b (Group DRO on the same Waterbirds features, for comparison)
   celeba.py           E8 on CelebA (blond hair vs. gender; dial sweep and Group DRO)
+  extra_data.py       E1b: adding shortcut-free data = the dial at alpha = m/(n+m)
+  estimate_q.py       E9: estimate the test correlation q from unlabeled test data, then set the dial
+  noisy_groups.py     E10: dial with noisy group labels (Prop. 6) and with groups inferred from ERM errors
   analysis.py         summary tables, paired bootstrap CIs, figures 1-6
 results/              CSV outputs (results.csv, e3_alpha.csv, e4_mnist.csv, e5_multi.csv, e6_robust.csv, e7_group_dro.csv, summaries)
 figures/              fig1-fig6
@@ -77,6 +80,11 @@ python src/waterbirds_dro.py        # E8b Group DRO -> results/e8_group_dro*.csv
 python src/celeba.py --extract PATH/TO/celebA_v1.0 --weights resnet50-0676ba61.pth  # ~30 min -> data/ (WILDS CelebA)
 python src/celeba.py                # CelebA dial sweep -> results/e9_*.csv (~40 min)
 python src/celeba.py --dro          # CelebA Group DRO -> results/e9_group_dro*.csv (~10 min)
+python src/extra_data.py            # E1b -> results/e10_*.csv (~1 min)
+python src/estimate_q.py --toy      # E9 toy -> results/e11_toy*.csv (~2 min)
+python src/estimate_q.py --real waterbirds   # E9 real (also: celeba) -> results/e11_<name>*.csv
+python src/noisy_groups.py --toy    # E10 toy -> results/e12_toy*.csv (~3 min)
+python src/noisy_groups.py --real waterbirds # E10 real (also: celeba) -> results/e12_<name>*.csv (30-60 min)
 python src/analysis.py             # tables + figures/ (~40 s)
 ```
 
