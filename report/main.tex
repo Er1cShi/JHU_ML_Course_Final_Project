@@ -83,7 +83,8 @@ check one prediction on images.
         (\cref{cor:alpha}, possibly $\alpha>1$) and a minimax dial for an uncertain one (\cref{cor:minimax}).
   \item Two relaxations: $q$ can be estimated from unlabeled test data at second-order cost
         (\cref{prop:qhat}), and noisy group labels shrink the reachable environments in closed form
-        (\cref{prop:noisy}).
+        (\cref{prop:noisy}); the dial extends to $K$ classes, where the room for
+        over-balancing shrinks to $\alpha_{\max}=Kp/(Kp-1)$.
   \item Experiments that test each prediction: 81 synthetic settings (mean gap 0.0018), the need to
         reweight validation, a CNN on MNIST that switches cues where predicted, two shortcuts of which
         one is hidden (\cref{prop:two}), and Waterbirds and CelebA, where the predicted dial is within
@@ -265,6 +266,16 @@ the rare noisy group is mostly made of mislabeled common examples: at $p=0.95$ a
 $\eta=0.05$, $m=0.75$ and $\pi_r=0.50$, so group balancing only lowers the agreement from $0.95$ to
 $0.75$ and no group weights can reach a reversed world; at $\eta=0.1$, $\pi_r=0.68$.
 
+\paragraph{More than two classes.} With $K$ uniform classes, $A=Y$ w.p.\ $p$ and otherwise uniform over the
+other classes, and weights $(1-\alpha)+\alpha n/(K^2n_g)$ over the $K^2$ cells, the same mass argument gives
+\begin{equation}
+  p_\alpha=p-\alpha\left(p-\tfrac1K\right),\qquad
+  \alpha^*=\frac{p-q}{p-1/K},\qquad \alpha_{\max}=\frac{Kp}{Kp-1}.
+  \label{eq:palphaK}
+\end{equation}
+Balancing now targets $q=1/K$, and $\alpha_{\max}\to1$ as $K$ grows ($2.11$, $1.54$, $1.27$, $1.12$ for
+$K=2,3,5,10$): with many classes the room for over-balancing vanishes.
+
 \paragraph{Two shortcuts, one known.} Add a second attribute $A_2$ with $P(A_2=Y)=p_2$ and feature
 $X_{z_2}=A_2+\sigma\varepsilon_{z_2}$, independent of $A_1$ (the original $A$, with $p_1=p$) given $Y$.
 Group labels exist only for $A_1$, so the weights \eqref{eq:walpha} use the four $(Y,A_1)$ groups.
@@ -340,7 +351,7 @@ the mean absolute gap is $0.0018$ and the largest is $0.023$, at $n=500$.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig1_n_effect.pdf}
+  \includegraphics[width=0.82\linewidth]{fig1_n_effect.pdf}
   \caption{Accuracy against training size. Dashed lines: large-sample prediction for ERM. Error bars:
   s.d.\ over 10 seeds. ERM accuracy does not change with $n$ in any environment.}
   \label{fig:n}
@@ -365,7 +376,7 @@ use the weighted rule; the unweighted runs (another 480 models) are kept in \tex
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig5_frontier.pdf}
+  \includegraphics[width=0.8\linewidth]{fig5_frontier.pdf}
   \caption{ID accuracy against reversed-environment accuracy as $\alpha$ varies. Curve: population
   prediction (\cref{cor:alpha}); points: means over 10 seeds. ERM: $\alpha=0$; GB: $\alpha=1$;
   $\alpha^*$ targets $p_{\text{test}}=0.1$.}
@@ -393,10 +404,7 @@ accuracies are $p_{\text{test}}$, $0.75$ and $1-p_{\text{test}}$ respectively (\
 \paragraph{Result.} \Cref{fig:mnist}b shows the three regimes. ERM agrees with the marker on 100\% of
 test images and scores $0.950/0.492/0.100$ in the three environments (predicted $0.95/0.50/0.10$);
 its worst-group accuracy is 0. GB gives $0.757/0.752/0.741$ (predicted $0.75$), and $\alpha^*$ gives
-$0.883$ in the reversed environment (predicted $0.90$). Near the two switching points
-($\alpha=0.4, 0.5, 1.5$) the change is gradual rather than a jump, with large seed-to-seed variance:
-the CNN is not exactly the two-cue Bayes rule, and with finite data the two cues have similar
-weights there.
+$0.883$ in the reversed environment (predicted $0.90$). Near the switching points the change is gradual, with large seed-to-seed variance.
 
 \begin{figure}[t]
   \centering
@@ -417,26 +425,20 @@ weights there.
 
 We train logistic regression on $(X_s,X_{z_1},X_{z_2})$ with $p_1=0.95$, $p_2\in\{0.8,0.95\}$,
 $n=8000$, the $\alpha$ grid of E3 applied to the $(Y,A_1)$ groups, weighted validation, and 10 seeds,
-and test where neither, one or both shortcuts flip ($q=0.1$). As an oracle reference we also
-balance all eight $(Y,A_1,A_2)$ groups. Across the 90 (setting, $\alpha$, environment) cells the
+and test where neither, one or both shortcuts flip ($q=0.1$). Across the 90 (setting, $\alpha$, environment) cells the
 measured accuracy differs from the population prediction of \cref{prop:two} by $0.0035$ on average
 (maximum $0.018$; \cref{fig:multi}). Balancing the known shortcut works as intended for $A_1$:
 accuracy when $A_1$ flips rises from $0.53$ to $0.89$ ($p_2=0.8$). But accuracy when the hidden $A_2$
 flips falls from $0.92$ to $0.67$, and at $p_2=0.95$ from $0.81$ to $0.38$; at $\alpha^*$ it is
-$0.31$ and $0.19$. The learned weight on $X_{z_2}$ hardly moves (from $1.29$ to $1.25$ at $p_2=0.8$),
-so the loss is not amplified reliance on $A_2$ but the disappearance of the counterweight from $A_1$.
-Only the oracle, which needs labels for both shortcuts, reaches $\Phi(1)=0.841$ in every environment.
+$0.31$ and $0.19$. The weight on $X_{z_2}$ hardly moves ($1.29\to1.25$): the counterweight from $A_1$ disappears.
 
 
 
 \subsection{E6: choosing $\alpha$ under an uncertain test environment}
 
-At $p=0.95$, $n=8000$, we train on an $\alpha$ grid of step $0.1$ plus the three $\alpha_{\mathrm{mm}}$
-values (10 seeds) and measure the worst case over the two ends of $q\in[0.1,0.4]$, $[0.3,0.7]$ and
-$[0.7,0.95]$ (\cref{fig:robust} in \cref{app:extra}). On the grid, the measured best $\alpha$ coincides with
-$\alpha_{\mathrm{mm}}=1.22$, $1.00$ and $0.56$, with worst-case accuracy $0.845$, $0.838$ and $0.860$
-(predicted $0.846$, $0.841$, $0.861$). ERM's worst case is $0.385$, $0.522$ and $0.791$, and GB's is
-$0.838$ in all three; the mean gap to the prediction over all cells is $0.0025$ (maximum $0.009$).
+For $q\in[0.1,0.4]$, $[0.3,0.7]$ and $[0.7,0.95]$ ($p=0.95$, $n=8000$, 10 seeds) the measured best $\alpha$
+on a $0.1$ grid coincides with $\alpha_{\mathrm{mm}}=1.22$, $1.00$, $0.56$, with worst-case accuracy $0.845$,
+$0.838$, $0.860$ (predicted $0.846$, $0.841$, $0.861$; ERM $0.385$, $0.522$, $0.791$; \cref{fig:robust}).
 
 
 \subsection{E8: the best-dial rule on real photos (Waterbirds, CelebA)}
@@ -445,20 +447,15 @@ $0.838$ in all three; the mean gap to the prediction over all cells is $0.0025$ 
 the training agreement rate to $p_\alpha$ exactly. Whether $\alpha^*=(p-q)/(p-\tfrac12)$ is then the best
 dial depends on the model, so we test it on Waterbirds \cite{sagawa2020dro}, where $Y$ is the bird type
 and $A$ the background. We freeze an ImageNet ResNet-50 \cite{he2016resnet} (2048-d features) and fit
-$L_2$ logistic regression. The training set is the official training split made class-balanced
-(all 1113 waterbirds and 1113 resampled landbirds), with $p=0.95$ in each class; validation is
-reweighted to $p_\alpha$ as in E3; the test world $q$ is class-balanced with $P(A=Y)=q$, and its
-accuracy is computed exactly from the four test-group accuracies. Nothing is fitted to these data
-to make the prediction.
+$L_2$ logistic regression. Training uses 1113 images per class with $p=0.95$, validation is
+reweighted as in E3, and a test world's accuracy is computed exactly from the four test-group accuracies.
 
 Over $q\in\{0.95,0.8,0.5,0.3,0.1\}$ and 10 resamples, using $\alpha^*$ loses at most $0.005$ accuracy
 against the best $\alpha$ on a grid of step $0.1$ (\cref{tab:wb,fig:wb} in \cref{app:extra}).
 When the background flips ($q=0.1$), ERM reaches $0.696$, group balancing $0.871$, Group DRO
 \cite{sagawa2020dro} $0.878$ and $\alpha^*=1.89$ $0.917$ (best: $0.922$ at $\alpha=2.1$). The rule is not
 exact: the best $\alpha$ is $0.1$--$0.4$ larger than $\alpha^*$ and the curves for all $q$ cross at
-$\alpha\approx1.5$ rather than $1$, i.e.\ group balancing leaves some reliance on the background; with
-16--512 PCA features the crossing moves to $1.1$--$1.3$, consistent with reweighting being weaker in
-high dimensions \cite{sagawa2020overparam}. Group DRO ignores $q$, so a known $q$ lets $\alpha^*$ beat it.
+$\alpha\approx1.5$ rather than $1$, i.e.\ group balancing leaves some reliance on the background (with 16--512 PCA features it moves to $1.1$--$1.3$, cf.\ \cite{sagawa2020overparam}).
 On CelebA \cite{liu2015celeba} ($Y$ = blond hair, $A$ = gender, 4211 training images per class) the
 picture repeats: $\alpha^*$ loses at most $0.004$; flipped, ERM gets $0.648$, group balancing $0.817$,
 Group DRO $0.833$ and $\alpha^*$ $0.890$ (best $0.892$ at $\alpha=1.8$); curves cross at $\alpha\approx1.4$.
@@ -468,14 +465,11 @@ Group DRO $0.833$ and $\alpha^*$ $0.890$ (best $0.892$ at $\alpha=1.8$); curves 
 
 We apply \cref{prop:qhat} with $f$ the group-balanced model and estimate $a,b$ on validation data. In the
 toy model $\hat A=\sign(x_z)$; on Waterbirds and CelebA $\hat A$ comes from a logistic-regression
-attribute classifier trained on the training split (test accuracy $0.89$ and $0.94$), so no test metadata
-is used. Unlabeled test samples of size $m$ are drawn from world $q$, and the dial is $\alpha^*(\hat q)$.
-With $m=500$--$1000$ the estimate is unbiased up to $0.04$ (\cref{fig:qhat} in \cref{app:extra}); the accuracy lost
+attribute classifier trained on the training split (test accuracy $0.89$, $0.94$). With $m=500$--$1000$ unlabeled test points
+the estimate is unbiased up to $0.04$ (\cref{fig:qhat}); the accuracy lost
 against the dial computed from the true $q$ is at most $0.006$ (toy), $0.0003$ (Waterbirds) and $0.001$
-(CelebA), and at most $0.012$ with only $m=100$ test points. In the toy model a larger $m$ does not help,
-because the error in $\hat b$, estimated from about 100 rare validation examples, dominates. The gain over
-$\alpha=1$ is kept: in the reversed world $0.923$ vs $0.840$ (toy), $0.918$ vs $0.871$ (Waterbirds) and
-$0.889$ vs $0.817$ (CelebA).
+(CelebA), and at most $0.012$ with only $m=100$ test points. The gain over
+$\alpha=1$ is kept: reversed, $0.918$ vs $0.871$ (Waterbirds), $0.889$ vs $0.817$ (CelebA).
 
 
 
@@ -483,49 +477,55 @@ $0.889$ vs $0.817$ (CelebA).
 
 We flip each training and validation group label with probability $\eta\in\{0.05,0.1,0.2\}$ and
 compute $w(\alpha)$ from the noisy groups. In the toy model the realised agreement matches
-\eqref{eq:peff} to $0.0013$, and the accuracy matches the prediction in all 135 cells shared by all
-seeds (mean gap $0.0031$, maximum $0.014$; \cref{fig:noisy} in \cref{app:extra}). The effect is large: in the reversed
+\eqref{eq:peff} to $0.0013$ and the accuracy matches the prediction (135 cells, mean gap $0.0031$; \cref{fig:noisy}). The effect is large: in the reversed
 world the naive dial $\alpha=1.89$ reaches $0.926$ with clean groups but $0.814$, $0.711$ and $0.566$ at
-$\eta=0.05,0.1,0.2$, and group balancing ($\alpha=1$) keeps an ID accuracy of $0.92$--$0.96$, i.e.\ it
-no longer removes the shortcut. On Waterbirds the realised $p_{\text{eff}}$ again follows
+$\eta=0.05,0.1,0.2$. On Waterbirds the realised $p_{\text{eff}}$ again follows
 \eqref{eq:peff} (largest gap $0.010$) and reversed-world accuracy at $\alpha=1.89$ falls from $0.917$ to
-$0.871$, $0.832$ and $0.767$ (CelebA: $0.890$ to $0.816$, $0.772$, $0.699$; gap to \eqref{eq:peff} $0.005$). Since $q=0.1<\pi_r$ for every $\eta$, the corrected rule says to
-use the largest feasible $\alpha$, and accuracy indeed increases up to it.
+$0.871$, $0.832$ and $0.767$ (CelebA: $0.890$ to $0.816$, $0.772$, $0.699$; gap to \eqref{eq:peff} $0.005$).
 
 \emph{Inferred groups.} Without group labels we mark as rare the training examples that a cross-fitted
-ERM model misclassifies, the error-set idea of JTT \cite{liu2021jtt}. This noise depends on $x$: it
-catches almost no common examples ($\eta_c=0.01$ toy, $0.03$ on both photo sets) but misses the rare examples
-that the stable feature already gets right ($\eta_r=0.33$, $0.65$, $0.58$). \Cref{eq:peff} with the measured
-rates still gives the realised agreement, but no longer the accuracy, because the selected rare examples
-are atypical: in the toy model the reversed-world accuracy peaks at $0.918$ ($\alpha=1.5$) and then
+ERM model misclassifies, the error-set idea of JTT \cite{liu2021jtt}. This noise depends on $x$ ($\eta_c\le0.03$, but $\eta_r=0.33$, $0.65$, $0.58$ on toy, Waterbirds, CelebA:
+rare examples that the stable feature gets right are missed). \Cref{eq:peff} still gives the realised
+agreement but not the accuracy: in the toy model the reversed-world accuracy peaks at $0.918$ ($\alpha=1.5$) and then
 collapses together with ID accuracy (to $0.05$ at $\alpha=1.89$), and on Waterbirds and CelebA the best reversed
 accuracy is $0.758$ and $0.713$.
 
 
+
+\subsection{E11: more than two classes}
+
+In a $K$-class toy model ($X_s=1.5\,e_Y+\varepsilon_s$, $X_z=e_A+0.2\,\varepsilon_z$, $p=0.95$, $n=20\,000$,
+multinomial logistic regression, 5 seeds; \cref{fig:multiclass} in \cref{app:extra}) the realised agreement
+matches \eqref{eq:palphaK} to $0.0012$ and $\alpha^*$ is within $0.0012$ of the best $\alpha$ for all
+$K\in\{2,3,5,10\}$ and $q\in\{0,0.1,0.5\}$. As predicted, the value of over-balancing shrinks with $K$ (gain
+over $\alpha=1$ at $q=0$: $0.142$, $0.073$, $0.024$, $0.007$) while under-balancing for $q=0.5$ grows ($K=10$:
+$0.615$ at $\alpha^*=0.53$ against $0.496$). On 10-class MNIST (label $=$ digit w.p.\ $0.75$, $A$ a white
+square at one of ten border positions, small CNN, 3 seeds) the CNN moves from the square to the digit,
+but gradually, halfway at $\alpha\approx0.28$ against a predicted switch at $0.235$, and near
+$\alpha_{\max}=1.12$ it collapses (ID accuracy $0.51$), leaving no useful room beyond $\alpha=1$.
 
 \section{Discussion and limitations}
 \label{sec:discussion}
 
 \paragraph{What we learned.} When a shortcut is reliable in the training data, relying on it is optimal
 for that data, so more data from the same environment cannot fix it. Group reweighting works because it
-is a change of environment, linear in its strength; this prices robustness (for $p=0.95$, $0.117$ ID
-accuracy for GB) and shows that $\alpha=1$ is optimal only for $q=\tfrac12$. A fix is only as good as its
+is a change of environment, linear in its strength; this prices robustness and shows that $\alpha=1$ is
+optimal only for $q=1/K$. A fix is only as good as its
 group labels: it moves the labeled shortcut and nothing else (\cref{prop:two}), and a few percent of
 label noise caps how far it can move it (\cref{prop:noisy}).
 
-\paragraph{Limitations.} The theory assumes fixed, binary attributes, conditionally independent
+\paragraph{Limitations.} The theory assumes fixed attributes that are uniform off the diagonal, conditionally independent
 features, and shifts that only change group proportions; the Gaussian model is chosen so predictions
 are exact, which limits external validity. Estimating $q$ needs an attribute proxy at test time, and
-\cref{prop:noisy} needs noise independent of the features, which inferred groups violate (E10). E4 uses
-one architecture and 3 seeds. On Waterbirds and CelebA we use frozen features and a linear head; the
+\cref{prop:noisy} needs noise independent of the features, which inferred groups violate (E10). E4 and E11 use one small CNN and 3 seeds. On Waterbirds and CelebA we use frozen features and a linear head; the
 best dial can differ slightly from $\alpha^*$, which the theory does not explain. We did not compare with
 methods that need several training environments, such as IRM \cite{arjovsky2019irm}.
 
 \section{Conclusion}
-In a model where the answer can be computed, more data does not change OOD accuracy, while reweighting
-moves the model along a closed-form frontier. The same identity predicts a CNN's cue switches, the
-fragility to a hidden shortcut, the cost of noisy group labels, and, on real photos, a dial within half
-a point of the best that can be chosen without test labels.
+More data from the training environment does not change OOD accuracy, while reweighting moves the
+model along a closed-form frontier. The same identity predicts a CNN's cue switches, a hidden shortcut,
+noisy group labels, $K$ classes, and, on real photos, a dial within half a point of the best that can be
+chosen without test labels.
 
 \paragraph{Code.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}; every number and
 figure is produced by the scripts listed in \cref{app:extra}.
@@ -677,6 +677,16 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 
 \section{Additional results and implementation}
 \label{app:extra}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig13_multiclass.pdf}
+  \caption{E11, $K$ classes, $p=0.95$. Left and middle: toy model, measured accuracy (dots, 5 seeds) and
+  large-sample prediction (lines); dotted lines mark $\alpha^*=(p-q)/(p-1/K)$, curves end at $\alpha_{\max}$.
+  Right: 10-class MNIST with a position-coded square (3 seeds); dashed: two-cue prediction with a switch at
+  $\alpha=0.235$.}
+  \label{fig:multiclass}
+\end{figure}
 
 \begin{figure}[h]
   \centering
