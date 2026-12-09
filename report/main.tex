@@ -74,25 +74,18 @@ check one prediction on images.
 
 \paragraph{Contributions.}
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-  \item A closed-form accuracy for the Bayes predictor of the training environment evaluated in any
-        test environment (\cref{prop:bayes}), which explains why more data from the training
-        environment does not repair out-of-distribution (OOD) accuracy.
-  \item A reweighting identity (\cref{prop:reweight}): group reweighting with strength $\alpha$ is
-        exactly training in a different environment $p_\alpha$, linear in $\alpha$. It yields the
-        full ID/OOD frontier and the optimal strength for a known test environment (\cref{cor:alpha}).
-  \item A controlled experimental check: 270 logistic-regression models (E1/E2) and 480 reweighted
-        models (E3) agree with the predictions to within 0.002 on average; we also identify that
-        validation must be reweighted consistently.
-  \item An image-level test on MNIST with a corner marker (E4), where the same identity predicts at
-        which reweighting strength a CNN switches from the marker to the digit.
-  \item An extension to two shortcuts of which only one is labeled (\cref{prop:two}, E5): fixing the
-        known shortcut does not change the weight on the hidden one, yet makes the model more
-        fragile to it, a closed-form instance of the ``whac-a-mole'' effect of \citet{li2023whac}.
-  \item A minimax rule for an uncertain test environment (\cref{cor:minimax}, E6): move the
-        training world to the point of the interval nearest $p=\tfrac12$; group balancing is
-        minimax exactly when the direction of the shift is unknown.
-  \item A check on real photos (Waterbirds and CelebA, E8): with frozen ResNet-50 features, the predicted best
-        dial $\alpha^*$ is within $0.005$ accuracy of the best dial in all five test environments.
+  \item A closed-form OOD accuracy of the training environment's Bayes rule (\cref{prop:bayes}),
+        which explains why more data from that environment does not help.
+  \item A reweighting identity (\cref{prop:reweight}): strength $\alpha$ is exactly training in
+        environment $p_\alpha$. It gives the ID/OOD frontier, the best dial for a known test world
+        (\cref{cor:alpha}, possibly $\alpha>1$) and a minimax dial for an uncertain one (\cref{cor:minimax}).
+  \item Two relaxations: $q$ can be estimated from unlabeled test data at second-order cost
+        (\cref{prop:qhat}), and noisy group labels shrink the reachable environments in closed form
+        (\cref{prop:noisy}).
+  \item Experiments that test each prediction: 81 synthetic settings (mean gap 0.0018), the need to
+        reweight validation, a CNN on MNIST that switches cues where predicted, two shortcuts of which
+        one is hidden (\cref{prop:two}), and Waterbirds and CelebA, where the predicted dial is within
+        $0.005$ of the best and survives estimating $q$.
 \end{enumerate}
 
 \section{Related work}
@@ -131,15 +124,7 @@ the training environment, and test on 10\,000 samples each from an ID environmen
 a no-correlation environment ($0.5$) and a reversed environment ($0.1$). Every setting is repeated
 for 10 seeds.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.78\linewidth]{fig0_data_scatter.pdf}
-  \caption{Synthetic data. Left: training environment ($p=0.95$); the shortcut $x_z$ separates the
-  classes almost perfectly. Right: reversed environment. The black line is the decision boundary of
-  the training environment's Bayes rule (\cref{prop:bayes}); it sends most reversed-environment
-  points to the wrong side.}
-  \label{fig:scatter}
-\end{figure}
+
 
 \paragraph{Methods.} All methods are $\ell_2$-regularized logistic regression on standardized
 features \cite{pedregosa2011sklearn}, with $C\in\{0.01,0.1,1,10,100\}$ chosen by validation log loss
@@ -240,6 +225,45 @@ minority-group loss increases in the shortcut weight, and they are equal when it
 minimax solution ignores $x_z$ and lands on the GB point, $\Phi(1)$ in every environment
 (\cref{app:proofs}).
 
+\paragraph{Removing the two oracle inputs.} \Cref{cor:alpha} needs the test correlation $q$ and
+the group labels. Both can be relaxed without leaving the framework.
+
+\begin{proposition}[Estimating $q$ without test labels]
+\label{prop:qhat}
+Let the test world differ from validation only in its group proportions (class-balanced, $P(A=Y)=q$),
+let $f$ be any fixed classifier and $\hat A$ an observed proxy of the attribute. Then
+$r(q)=P_q\big(f(X)=\hat A\big)=q\,a+(1-q)\,b$ with $a=P(f=\hat A\mid A=Y)$ and
+$b=P(f=\hat A\mid A\neq Y)$ (class-averaged), so $\hat q=(\hat r-\hat b)/(\hat a-\hat b)$ with $\hat r$ from
+$m$ unlabeled test points and $\hat a,\hat b$ from labeled validation data is consistent, with
+standard deviation $\approx\sqrt{r(1-r)/m}/|a-b|$ plus the validation error. Since $\Acc(r,q)$ is
+maximized at $r=q$ with zero slope, training at $\hat\alpha=\alpha^*(\hat q)$ loses only
+$O\big((\hat q-q)^2\big)$ accuracy.
+\end{proposition}
+
+This is the moment estimator of label-shift correction \cite{lipton2018bbse} applied to the agreement
+between a prediction and the attribute. A good $f$ is one with large $a-b$, i.e.\ one that is right on
+both kinds of examples; the group-balanced model ($\alpha=1$) is a natural choice.
+
+\begin{proposition}[Noisy group labels]
+\label{prop:noisy}
+Suppose the weights use groups $(Y,\hat A)$, where $\hat A$ is independent of $X$ given $(Y,A)$, with
+$\eta_c=P(\hat A\neq Y\mid A=Y)$ and $\eta_r=P(\hat A=Y\mid A\neq Y)$, and let $\tilde p=P(\hat A=Y)$. Then
+$w(\alpha)$ turns the data into the environment
+\begin{equation}
+  p_{\text{eff}}(\alpha)=p-\alpha\,(p-m),\qquad
+  m=p\left[\frac{1-\eta_c}{2\tilde p}+\frac{\eta_c}{2(1-\tilde p)}\right],
+  \label{eq:peff}
+\end{equation}
+for $0\le\alpha\le2\tilde p/(2\tilde p-1)$. Any reweighting of the noisy groups gives an environment in
+$[\pi_r,\pi_c]$ with $\pi_c=P(A=Y\mid\hat A=Y)$ and $\pi_r=P(A=Y\mid\hat A\neq Y)$; the corrected dial is
+$\alpha^*_\eta=(p-q)/(p-m)$ if $q\ge\pi_r$, and the largest feasible $\alpha$ otherwise.
+\end{proposition}
+
+With $\eta_c=0$, $m=\tfrac12$ and \cref{prop:reweight} is recovered. Small noise matters a lot because
+the rare noisy group is mostly made of mislabeled common examples: at $p=0.95$ and symmetric
+$\eta=0.05$, $m=0.75$ and $\pi_r=0.50$, so group balancing only lowers the agreement from $0.95$ to
+$0.75$ and no group weights can reach a reversed world; at $\eta=0.1$, $\pi_r=0.68$.
+
 \paragraph{Two shortcuts, one known.} Add a second attribute $A_2$ with $P(A_2=Y)=p_2$ and feature
 $X_{z_2}=A_2+\sigma\varepsilon_{z_2}$, independent of $A_1$ (the original $A$, with $p_1=p$) given $Y$.
 Group labels exist only for $A_1$, so the weights \eqref{eq:walpha} use the four $(Y,A_1)$ groups.
@@ -306,7 +330,10 @@ environment ($[0.445, 0.464]$).
 \Cref{fig:n} shows the role of $n$. For ERM at $p=0.95$, reversed-environment accuracy is
 $0.371$, $0.392$ and $0.386$ at $n=500$, $2000$ and $8000$: the standard deviation over seeds shrinks
 from $0.051$ to $0.014$, but the mean stays at the predicted $0.394$. The learned shortcut weight
-(\cref{app:extra}, \cref{fig:coef}) is already close to its population value at $n=500$.
+(\cref{app:extra}, \cref{fig:coef}) is already close to its population value at $n=500$. More data of a \emph{different} kind does help, and the
+identity says how much: adding $m$ examples from $p=\tfrac12$ to $n$ training examples is the dial at
+$\alpha=m/(n+m)$, so it can never pass $\alpha=1$. Measured reversed-world accuracy with
+$m/n=0.25,1,4,16$ is $0.589,0.728,0.803,0.830$ against predictions $0.589,0.725,0.803,0.831$ (E1b).
 \Cref{fig:surface} (right, \cref{app:extra}) compares all 81 (method, $p$, $n$, environment) cells with the prediction:
 the mean absolute gap is $0.0018$ and the largest is $0.023$, at $n=500$.
 
@@ -399,14 +426,7 @@ $0.31$ and $0.19$. The learned weight on $X_{z_2}$ hardly moves (from $1.29$ to 
 so the loss is not amplified reliance on $A_2$ but the disappearance of the counterweight from $A_1$.
 Only the oracle, which needs labels for both shortcuts, reaches $\Phi(1)=0.841$ in every environment.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{fig7_multi_shortcut.pdf}
-  \caption{Two shortcuts, only $A_1$ reweighted (E5). Lines: exact accuracy of the population
-  linear-logistic optimum in the world $(p_{1,\alpha},p_2)$ of \cref{prop:two}; points: mean $\pm$ s.d.\ over 10 seeds.
-  Fixing the known shortcut makes the model more fragile to the hidden one.}
-  \label{fig:multi}
-\end{figure}
+
 
 \subsection{E6: choosing $\alpha$ under an uncertain test environment}
 
@@ -443,31 +463,70 @@ picture repeats: $\alpha^*$ loses at most $0.004$; flipped, ERM gets $0.648$, gr
 Group DRO $0.833$ and $\alpha^*$ $0.890$ (best $0.892$ at $\alpha=1.8$); curves cross at $\alpha\approx1.4$.
 
 
+\subsection{E9: choosing the dial without test labels}
+
+We apply \cref{prop:qhat} with $f$ the group-balanced model and estimate $a,b$ on validation data. In the
+toy model $\hat A=\sign(x_z)$; on Waterbirds and CelebA $\hat A$ comes from a logistic-regression
+attribute classifier trained on the training split (test accuracy $0.89$ and $0.94$), so no test metadata
+is used. Unlabeled test samples of size $m$ are drawn from world $q$, and the dial is $\alpha^*(\hat q)$.
+With $m=500$--$1000$ the estimate is unbiased up to $0.04$ (\cref{fig:qhat} in \cref{app:extra}); the accuracy lost
+against the dial computed from the true $q$ is at most $0.006$ (toy), $0.0003$ (Waterbirds) and $0.001$
+(CelebA), and at most $0.012$ with only $m=100$ test points. In the toy model a larger $m$ does not help,
+because the error in $\hat b$, estimated from about 100 rare validation examples, dominates. The gain over
+$\alpha=1$ is kept: in the reversed world $0.923$ vs $0.840$ (toy), $0.918$ vs $0.871$ (Waterbirds) and
+$0.889$ vs $0.817$ (CelebA).
+
+
+
+\subsection{E10: noisy and inferred group labels}
+
+We flip each training and validation group label with probability $\eta\in\{0.05,0.1,0.2\}$ and
+compute $w(\alpha)$ from the noisy groups. In the toy model the realised agreement matches
+\eqref{eq:peff} to $0.0013$, and the accuracy matches the prediction in all 135 cells shared by all
+seeds (mean gap $0.0031$, maximum $0.014$; \cref{fig:noisy} in \cref{app:extra}). The effect is large: in the reversed
+world the naive dial $\alpha=1.89$ reaches $0.926$ with clean groups but $0.814$, $0.711$ and $0.566$ at
+$\eta=0.05,0.1,0.2$, and group balancing ($\alpha=1$) keeps an ID accuracy of $0.92$--$0.96$, i.e.\ it
+no longer removes the shortcut. On Waterbirds the realised $p_{\text{eff}}$ again follows
+\eqref{eq:peff} (largest gap $0.010$) and reversed-world accuracy at $\alpha=1.89$ falls from $0.917$ to
+$0.871$, $0.832$ and $0.767$; CELEBA_TBD Since $q=0.1<\pi_r$ for every $\eta$, the corrected rule says to
+use the largest feasible $\alpha$, and accuracy indeed increases up to it.
+
+\emph{Inferred groups.} Without group labels we mark as rare the training examples that a cross-fitted
+ERM model misclassifies, the error-set idea of JTT \cite{liu2021jtt}. This noise depends on $x$: it
+catches almost no common examples ($\eta_c=0.01$ toy, $0.03$ Waterbirds) but misses the rare examples
+that the stable feature already gets right ($\eta_r=0.33$ and $0.65$). \Cref{eq:peff} with the measured
+rates still gives the realised agreement, but no longer the accuracy, because the selected rare examples
+are atypical: in the toy model the reversed-world accuracy peaks at $0.918$ ($\alpha=1.5$) and then
+collapses together with ID accuracy (to $0.05$ at $\alpha=1.89$), and on Waterbirds the best reversed
+accuracy is $0.758$. The dial is therefore only as reliable as the independence of the group-label
+errors from the features.
+
+
+
 \section{Discussion and limitations}
 \label{sec:discussion}
 
-\paragraph{What we learned.} When a shortcut is reliable in the training data, relying on it is the
-optimal thing to do for that data; the failure is a mismatch between environments, so more data from
-the same environment cannot fix it. Group reweighting works because it is a change of environment,
-and in our model the size of that change is linear in the reweighting strength. This gives a precise
-cost of robustness (for $p=0.95$, $0.117$ ID accuracy for GB) and shows that the usual choice $\alpha=1$
-is optimal only for $p_{\text{test}}=0.5$. With several shortcuts, a fix is only as good as the
-group labels it uses: reweighting moves the labeled shortcut and nothing else (\cref{prop:two}).
+\paragraph{What we learned.} When a shortcut is reliable in the training data, relying on it is optimal
+for that data, so more data from the same environment cannot fix it. Group reweighting works because it
+is a change of environment, linear in its strength; this prices robustness (for $p=0.95$, $0.117$ ID
+accuracy for GB) and shows that $\alpha=1$ is optimal only for $q=\tfrac12$. A fix is only as good as its
+group labels: it moves the labeled shortcut and nothing else (\cref{prop:two}), and a few percent of
+label noise caps how far it can move it (\cref{prop:noisy}).
 
-\paragraph{Limitations.} The theory assumes group labels for the shortcuts that are fixed, binary attributes, conditionally
-independent features and a known test correlation (or interval) for $\alpha^*$ and $\alpha_{\mathrm{mm}}$; real spurious attributes are rarely
-all of these. The Gaussian model is chosen so the predictions are exact, which limits external
-validity. E4 tests one image construction, one architecture and 3 seeds, and its prediction is
-qualitative near the switching points. On Waterbirds and CelebA (E8) we test only the best-dial rule, with frozen features and a linear head; the
-best dial is often a bit larger than predicted, which our theory does not explain. Group DRO is compared only in the synthetic model and on these two benchmarks, and we did not
-compare with methods that infer groups or need several training environments such as IRM \cite{arjovsky2019irm}. Uncertainty intervals reflect seed variation in this simulation only.
+\paragraph{Limitations.} The theory assumes fixed, binary attributes, conditionally independent
+features, and shifts that only change group proportions; the Gaussian model is chosen so predictions
+are exact, which limits external validity. Estimating $q$ needs an attribute proxy at test time, and
+\cref{prop:noisy} needs noise independent of the features, which inferred groups violate (E10). E4 uses
+one architecture and 3 seeds. On Waterbirds and CelebA we use frozen features and a linear head; the
+best dial can differ slightly from $\alpha^*$, which the theory does not explain. We did not compare with
+methods that need several training environments, such as IRM \cite{arjovsky2019irm}.
 
 \section{Conclusion}
-In a model where the answer can be computed, more data does not change OOD accuracy at all, while
-group reweighting moves the model along a closed-form frontier whose best point depends on the test
-environment (or, for a range of environments, is the one nearest to a useless shortcut). The same
-identity predicts where a CNN on MNIST switches cues, why fixing one labeled shortcut can expose an
-unlabeled one, and, on Waterbirds and CelebA, a best dial within half a point of the best.
+In a model where the answer can be computed, more data does not change OOD accuracy, while group
+reweighting moves the model along a closed-form frontier whose best point depends on the test
+environment. The same identity predicts where a CNN switches cues, why fixing one shortcut can expose
+another, how much noisy group labels cost, and, on Waterbirds and CelebA, a dial within half a point of
+the best that can be chosen without test labels.
 
 \paragraph{Code.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}; every number and
 figure is produced by the scripts listed in \cref{app:extra}.
@@ -482,7 +541,7 @@ wrote the data generator, training and analysis code, derived the propositions i
 \cref{sec:theory}, ran the experiments, produced the figures and drafted this report. Its
 derivations were checked by independent numerical routes in the code: Monte Carlo against
 \eqref{eq:acc}, numerical integration against the sign approximation, and a 2-million-sample fit for
-the population logistic minimizer. Human judgment chose the topic, asked for the MNIST experiment, the Waterbirds and CelebA checks
+the population logistic minimizer. Human judgment chose the topic, asked for the MNIST experiment, the Waterbirds and CelebA checks, the label-free estimate of $q$ and the noisy-group analysis,
 and the closed-form frontier as the originality direction, and decided what to report.
 \textit{[Edit before submission: describe which derivations and citations you checked by hand,
 what you changed or rejected, and how you prompted.]}
@@ -564,6 +623,26 @@ a minimizer has $b_z=0$, where both group losses equal the stable-only loss; its
 $\Phi(1)$ in every environment. The penalty $\|w\|^2$ is symmetric in $b_z$ and does not change this.
 \hfill$\square$
 
+\paragraph{Proof of \cref{prop:qhat}.} Write the test law as a mixture of the four $(Y,A)$ groups with
+masses $\tfrac q2,\tfrac q2,\tfrac{1-q}2,\tfrac{1-q}2$; by assumption the law of $(X,\hat A)$ inside each group
+is the same as in validation. Hence $P_q(f=\hat A)=\tfrac q2\sum_y P(f=\hat A\mid y,A=y)+\tfrac{1-q}2\sum_y
+P(f=\hat A\mid y,A\neq y)=qa+(1-q)b$. The estimator inverts this line; by the delta method its
+variance is $\mathrm{Var}(\hat r)/(a-b)^2=r(1-r)/(m(a-b)^2)$ when $a,b$ are known, plus the
+propagated validation error. For the regret, the proof of \cref{cor:minimax} shows that
+$\Acc(\cdot,q)$ is smooth and unimodal in the training agreement with maximum at $q$, so its derivative
+vanishes there and $\Acc(q,q)-\Acc(\hat q,q)=O((\hat q-q)^2)$. \hfill$\square$
+
+\paragraph{Proof of \cref{prop:noisy}.} By symmetry each class has noisy agreement $\tilde p=p(1-\eta_c)+(1-p)\eta_r$,
+so the weights are $w_c=(1-\alpha)+\alpha/(2\tilde p)$ on $\hat A=Y$ and $w_r=(1-\alpha)+\alpha/(2(1-\tilde p))$
+on $\hat A\neq Y$, with total mass $\tilde p w_c+(1-\tilde p)w_r=1$. The weight depends on $(Y,\hat A)$ only, and
+$\hat A$ is independent of $X$ given $(Y,A)$, so within each true group the weighted law of $X$ is
+unchanged and the weighted data is an environment of the model. Its agreement is the weighted mass
+of $\{A=Y\}$: $p[(1-\eta_c)w_c+\eta_c w_r]$, which is linear in $\alpha$, equals $p$ at $\alpha=0$ and $m$ at
+$\alpha=1$; this is \eqref{eq:peff}. For general non-negative weights with total mass one, the agreement
+is $\tilde p w_c\,\pi_c+(1-\tilde p)w_r\,\pi_r$, a convex combination of $\pi_c$ and $\pi_r$. Solving
+$p_{\text{eff}}=q$ gives $\alpha^*_\eta$, and by the unimodality of $\Acc(\cdot,q)$ the closest feasible
+environment is best when $q<\pi_r$. \hfill$\square$
+
 \paragraph{Proof of \cref{prop:two}.} The weights depend only on the $(Y,A_1)$ cell, so the
 argument of \cref{prop:reweight} applies to the cell masses and gives $P_w(A_1=Y)=p_{1,\alpha}$ with
 labels balanced. Within a cell, $(X_s,A_2,X_{z_2})$ has the same law as in the training environment
@@ -599,6 +678,43 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 
 \section{Additional results and implementation}
 \label{app:extra}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig11_estimate_q.pdf}
+  \caption{E9. Left: $q$ estimated from unlabeled test data (mean $\pm$ s.d.\ over 10 seeds). Right:
+  accuracy gain over group balancing when the dial is set from $\hat q$ (solid) or from the true $q$
+  (dashed); the two nearly coincide.}
+  \label{fig:qhat}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig12_noisy_groups.pdf}
+  \caption{E10. Reversed-world accuracy when the weights use noisy groups. Left: toy model, lines from
+  \cref{prop:noisy} with the measured noise rates, dots measured (10 seeds). Right: Waterbirds (solid)
+  and CelebA (dashed), 5 resamples. Orange: groups inferred from ERM errors.}
+  \label{fig:noisy}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{fig7_multi_shortcut.pdf}
+  \caption{Two shortcuts, only $A_1$ reweighted (E5). Lines: exact accuracy of the population
+  linear-logistic optimum in the world $(p_{1,\alpha},p_2)$ of \cref{prop:two}; points: mean $\pm$ s.d.\ over 10 seeds.
+  Fixing the known shortcut makes the model more fragile to the hidden one.}
+  \label{fig:multi}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.78\linewidth]{fig0_data_scatter.pdf}
+  \caption{Synthetic data. Left: training environment ($p=0.95$); the shortcut $x_z$ separates the
+  classes almost perfectly. Right: reversed environment. The black line is the decision boundary of
+  the training environment's Bayes rule (\cref{prop:bayes}); it sends most reversed-environment
+  points to the wrong side.}
+  \label{fig:scatter}
+\end{figure}
 
 \begin{figure}[h]
   \centering
@@ -695,6 +811,8 @@ $10^{-6}$, at most 1000 iterations); all 1350 candidate fits in E1 and all E3 fi
 Standardization is fitted on training data only. Seeds 0--9 index the training pool, validation and
 test sets; smaller training sets are prefixes of the pool. Bootstrap intervals resample the 10 seed-level
 paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 about 20\,s each, E7 (Group DRO) about 4\,min on a laptop CPU; E8 needs a 10\,min feature extraction and 11\,min of fits on 4 CPU cores (CelebA: 30 and 47\,min); E4 takes
-about 4\,min.
+about 4\,min. Scripts for the later additions: \texttt{extra\_data.py} (E1b), \texttt{estimate\_q.py} (E9;
+results \texttt{e11\_*}) and \texttt{noisy\_groups.py} (E10; results \texttt{e12\_*}); E9 takes about 2\,min per
+dataset, E10 about 3\,min (toy) and 30--60\,min per real dataset on 4 shared CPU cores.
 
 \end{document}

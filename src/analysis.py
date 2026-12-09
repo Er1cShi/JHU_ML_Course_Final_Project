@@ -321,6 +321,66 @@ def fig_waterbirds(curves, best, name="Waterbirds", out="fig9_waterbirds"):
     save(fig, out)
 
 
+ETA_COLOR = {"0": "#0b2a55", "0.05": "#2a63b8", "0.1": "#5f97dd", "0.2": "#9cc3ef", "inferred": "#eb6834"}
+
+
+def fig_estimate_q():
+    """E11: q estimated from unlabeled test data, and the accuracy it costs."""
+    sets = [("toy", 1000, "Toy"), ("waterbirds", 500, "Waterbirds"), ("celeba", 500, "CelebA")]
+    cols = ["#16457f", "#2a78d6", "#eb6834"]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.6, 3.2))
+    for (tag, m, lab), c in zip(sets, cols):
+        f = RES / f"e11_{tag}.csv"
+        if not f.exists():
+            continue
+        d = pd.read_csv(f)
+        t = d[d.m == m].groupby("q").agg(qh=("q_hat", "mean"), sd=("q_hat", "std"), hat=("acc_hat", "mean"),
+                                         orc=("acc_oracle", "mean"), gb=("acc_gb", "mean")).reset_index()
+        a1.errorbar(t.q, t.qh, yerr=t.sd, color=c, marker="o", ms=4, capsize=2, lw=1, label=f"{lab} (m={m})")
+        a2.plot(t.q, t.hat - t.gb, color=c, marker="o", ms=4, lw=1.2, label=f"{lab}: dial from $\\hat q$")
+        a2.plot(t.q, t.orc - t.gb, color=c, ls="--", lw=1, label=f"{lab}: dial from true $q$")
+    a1.plot([0, 1], [0, 1], color="grey", lw=0.8, ls=":")
+    a1.set_xlabel("true test correlation $q$"); a1.set_ylabel("estimate $\\hat q$ (no test labels)")
+    a1.legend(frameon=False, fontsize=7)
+    a2.axhline(0, color="grey", lw=0.8, ls=":")
+    a2.set_xlabel("test correlation $q$"); a2.set_ylabel("accuracy gain over $\\alpha=1$")
+    a2.legend(frameon=False, fontsize=6.5, loc="upper center")
+    save(fig, "fig11_estimate_q")
+
+
+def fig_noisy_groups():
+    """E12: dial with noisy or inferred group labels; reversed world (q = 0.1)."""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.6, 3.2))
+    d = pd.read_csv(RES / "e12_toy.csv")
+    for v, c in ETA_COLOR.items():
+        t = d[(d.variant == v) & (d.q == 0.1)]
+        keep = t.groupby("alpha").seed.nunique()
+        t = t[t.alpha.isin(keep[keep == keep.max()].index)].groupby("alpha")[["acc", "theory_acc"]].mean().reset_index()
+        lab = "inferred (ERM errors)" if v == "inferred" else f"$\\eta={v}$"
+        a1.plot(t.alpha, t.theory_acc, color=c, lw=1.2, ls="--" if v == "inferred" else "-")
+        a1.plot(t.alpha, t.acc, color=c, marker="o", ms=3.5, lw=0, label=lab)
+    a1.set_xlabel("$\\alpha$ (weights from noisy groups)"); a1.set_ylabel("accuracy, reversed world")
+    a1.set_title("Toy: lines = Prop. 6, dots = measured", fontsize=9)
+    a1.legend(frameon=False, fontsize=7)
+    for tag, ls, lab in (("waterbirds", "-", "Waterbirds"), ("celeba", "--", "CelebA")):
+        f = RES / f"e12_{tag}.csv"
+        if not f.exists():
+            continue
+        r = pd.read_csv(f)
+        for v, c in ETA_COLOR.items():
+            t = r[(r.variant == v) & (r.q == 0.1)]
+            if t.empty:
+                continue
+            keep = t.groupby("alpha").seed.nunique()
+            t = t[t.alpha.isin(keep[keep == keep.max()].index)].groupby("alpha").acc.mean().reset_index()
+            a2.plot(t.alpha, t.acc, color=c, ls=ls, marker="o", ms=3, lw=1.1,
+                    label=f"{lab}, " + ("inferred" if v == "inferred" else f"$\\eta={v}$"))
+    a2.set_xlabel("$\\alpha$"); a2.set_ylabel("accuracy, reversed world")
+    a2.set_title("Real photos", fontsize=9)
+    a2.legend(frameon=False, fontsize=6, ncol=2)
+    save(fig, "fig12_noisy_groups")
+
+
 def main():
     df = pd.read_csv(RES / "results.csv")
     summ = tables(df)
@@ -343,6 +403,10 @@ def main():
     if (RES / "e9_curves.csv").exists():
         fig_waterbirds(pd.read_csv(RES / "e9_curves.csv"), pd.read_csv(RES / "e9_summary.csv"),
                        "CelebA", "fig10_celeba")
+    if (RES / "e11_toy.csv").exists():
+        fig_estimate_q()
+    if (RES / "e12_toy.csv").exists():
+        fig_noisy_groups()
     err = (summ.acc_mean - summ.theory_acc).abs()
     print(f"settings: {len(summ)}; |measured - theory| mean {err.mean():.4f}, max {err.max():.4f}")
     print("wrote results/summary.csv, results/paired_diffs.csv, figures/fig1-4")
