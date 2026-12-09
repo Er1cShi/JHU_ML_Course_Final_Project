@@ -54,7 +54,9 @@ from 0.013 to 0.059 at $n=8000$. Fourth, with a second, unlabeled shortcut the s
 shortcut leaves the hidden one untouched and removes its counterweight: at $\alpha=1$, accuracy when
 the hidden shortcut flips falls from $0.92$ to $0.67$. Across 81 synthetic settings the measured
 accuracy differs from the prediction by 0.0018 on average. On MNIST digits with a corner marker, a small CNN switches from the marker to
-the digit near the reweighting strength predicted by the same identity.
+the digit near the reweighting strength predicted by the same identity. On Waterbirds and CelebA the predicted dial is within
+$0.005$ of the best, and stays there when $q$ is estimated from unlabeled test data; a few percent of
+group-label noise, however, caps how far reweighting can move the training world, in closed form.
 \end{abstract}
 
 \section{Introduction}
@@ -103,8 +105,7 @@ with a corner marker. Reweighting the training loss to match a target distributi
 importance weighting \cite{shimodaira2000}; \citet{byrd2019importance} show its effect can vanish
 for separable data in deep networks. \citet{li2023whac} observe on image benchmarks that mitigating one shortcut can
 amplify reliance on others; our E5 gives an exact version of this effect in a model where its
-cause can be isolated. Our contribution is not a new method but an exact account of
-when these two simple remedies succeed, in a setting where every number can be predicted.
+cause can be isolated.
 
 \section{Setting}
 \label{sec:setting}
@@ -488,18 +489,17 @@ world the naive dial $\alpha=1.89$ reaches $0.926$ with clean groups but $0.814$
 $\eta=0.05,0.1,0.2$, and group balancing ($\alpha=1$) keeps an ID accuracy of $0.92$--$0.96$, i.e.\ it
 no longer removes the shortcut. On Waterbirds the realised $p_{\text{eff}}$ again follows
 \eqref{eq:peff} (largest gap $0.010$) and reversed-world accuracy at $\alpha=1.89$ falls from $0.917$ to
-$0.871$, $0.832$ and $0.767$; CELEBA_TBD Since $q=0.1<\pi_r$ for every $\eta$, the corrected rule says to
+$0.871$, $0.832$ and $0.767$ (CelebA: $0.890$ to $0.816$, $0.772$, $0.699$; gap to \eqref{eq:peff} $0.005$). Since $q=0.1<\pi_r$ for every $\eta$, the corrected rule says to
 use the largest feasible $\alpha$, and accuracy indeed increases up to it.
 
 \emph{Inferred groups.} Without group labels we mark as rare the training examples that a cross-fitted
 ERM model misclassifies, the error-set idea of JTT \cite{liu2021jtt}. This noise depends on $x$: it
-catches almost no common examples ($\eta_c=0.01$ toy, $0.03$ Waterbirds) but misses the rare examples
-that the stable feature already gets right ($\eta_r=0.33$ and $0.65$). \Cref{eq:peff} with the measured
+catches almost no common examples ($\eta_c=0.01$ toy, $0.03$ on both photo sets) but misses the rare examples
+that the stable feature already gets right ($\eta_r=0.33$, $0.65$, $0.58$). \Cref{eq:peff} with the measured
 rates still gives the realised agreement, but no longer the accuracy, because the selected rare examples
 are atypical: in the toy model the reversed-world accuracy peaks at $0.918$ ($\alpha=1.5$) and then
-collapses together with ID accuracy (to $0.05$ at $\alpha=1.89$), and on Waterbirds the best reversed
-accuracy is $0.758$. The dial is therefore only as reliable as the independence of the group-label
-errors from the features.
+collapses together with ID accuracy (to $0.05$ at $\alpha=1.89$), and on Waterbirds and CelebA the best reversed
+accuracy is $0.758$ and $0.713$.
 
 
 
@@ -522,11 +522,10 @@ best dial can differ slightly from $\alpha^*$, which the theory does not explain
 methods that need several training environments, such as IRM \cite{arjovsky2019irm}.
 
 \section{Conclusion}
-In a model where the answer can be computed, more data does not change OOD accuracy, while group
-reweighting moves the model along a closed-form frontier whose best point depends on the test
-environment. The same identity predicts where a CNN switches cues, why fixing one shortcut can expose
-another, how much noisy group labels cost, and, on Waterbirds and CelebA, a dial within half a point of
-the best that can be chosen without test labels.
+In a model where the answer can be computed, more data does not change OOD accuracy, while reweighting
+moves the model along a closed-form frontier. The same identity predicts a CNN's cue switches, the
+fragility to a hidden shortcut, the cost of noisy group labels, and, on real photos, a dial within half
+a point of the best that can be chosen without test labels.
 
 \paragraph{Code.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}; every number and
 figure is produced by the scripts listed in \cref{app:extra}.

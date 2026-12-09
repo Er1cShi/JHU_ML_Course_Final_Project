@@ -360,7 +360,7 @@ def fig_noisy_groups():
         a1.plot(t.alpha, t.theory_acc, color=c, lw=1.2, ls="--" if v == "inferred" else "-")
         a1.plot(t.alpha, t.acc, color=c, marker="o", ms=3.5, lw=0, label=lab)
     a1.set_xlabel("$\\alpha$ (weights from noisy groups)"); a1.set_ylabel("accuracy, reversed world")
-    a1.set_title("Toy: lines = Prop. 6, dots = measured", fontsize=9)
+    a1.set_title("Toy: lines = theory, dots = measured", fontsize=9)
     a1.legend(frameon=False, fontsize=7)
     for tag, ls, lab in (("waterbirds", "-", "Waterbirds"), ("celeba", "--", "CelebA")):
         f = RES / f"e12_{tag}.csv"
