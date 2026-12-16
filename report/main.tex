@@ -339,7 +339,7 @@ environment ($[0.445, 0.464]$).
   \end{tabular}
 \end{table}
 
-\Cref{fig:n} shows the role of $n$. For ERM at $p=0.95$, reversed-environment accuracy is
+\Cref{fig:n} (\cref{app:extra}) shows the role of $n$. For ERM at $p=0.95$, reversed-environment accuracy is
 $0.371$, $0.392$ and $0.386$ at $n=500$, $2000$ and $8000$: the standard deviation over seeds shrinks
 from $0.051$ to $0.014$, but the mean stays at the predicted $0.394$. The learned shortcut weight
 (\cref{app:extra}, \cref{fig:coef}) is already close to its population value at $n=500$. More data of a \emph{different} kind does help, and the
@@ -348,15 +348,6 @@ $\alpha=m/(n+m)$, so it can never pass $\alpha=1$. Measured reversed-world accur
 $m/n=0.25,1,4,16$ is $0.589,0.728,0.803,0.830$ against predictions $0.589,0.725,0.803,0.831$ (E1b).
 \Cref{fig:surface} (right, \cref{app:extra}) compares all 81 (method, $p$, $n$, environment) cells with the prediction:
 the mean absolute gap is $0.0018$ and the largest is $0.023$, at $n=500$.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.82\linewidth]{fig1_n_effect.pdf}
-  \caption{Accuracy against training size. Dashed lines: large-sample prediction for ERM. Error bars:
-  s.d.\ over 10 seeds. ERM accuracy does not change with $n$ in any environment.}
-  \label{fig:n}
-\end{figure}
-
 
 
 \subsection{E3: the reweighting frontier}
@@ -451,7 +442,7 @@ $L_2$ logistic regression. Training uses 1113 images per class with $p=0.95$, va
 reweighted as in E3, and a test world's accuracy is computed exactly from the four test-group accuracies.
 
 Over $q\in\{0.95,0.8,0.5,0.3,0.1\}$ and 10 resamples, using $\alpha^*$ loses at most $0.005$ accuracy
-against the best $\alpha$ on a grid of step $0.1$ (\cref{tab:wb,fig:wb} in \cref{app:extra}).
+against the best $\alpha$ on a grid of step $0.1$ (\cref{tab:real}; per-$\alpha$ curves in \cref{fig:wb,tab:wb}).
 When the background flips ($q=0.1$), ERM reaches $0.696$, group balancing $0.871$, Group DRO
 \cite{sagawa2020dro} $0.878$ and $\alpha^*=1.89$ $0.917$ (best: $0.922$ at $\alpha=2.1$). The rule is not
 exact: the best $\alpha$ is $0.1$--$0.4$ larger than $\alpha^*$ and the curves for all $q$ cross at
@@ -460,6 +451,30 @@ On CelebA \cite{liu2015celeba} ($Y$ = blond hair, $A$ = gender, 4211 training im
 picture repeats: $\alpha^*$ loses at most $0.004$; flipped, ERM gets $0.648$, group balancing $0.817$,
 Group DRO $0.833$ and $\alpha^*$ $0.890$ (best $0.892$ at $\alpha=1.8$); curves cross at $\alpha\approx1.4$.
 
+
+\begin{table}[t]
+  \caption{Real photos (E8): test accuracy in four test worlds $q$, training at $p=0.95$ (mean of 10
+  resamples). $\alpha^*=(p-q)/(p-\tfrac12)$ is computed before training; ``best'' is the best $\alpha$ on a
+  grid of step $0.1$, chosen with test labels. Bold: best non-oracle method in each column.}
+  \label{tab:real}
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}l cccc c cccc@{}}
+    \toprule
+    & \multicolumn{4}{c}{Waterbirds} && \multicolumn{4}{c}{CelebA} \\
+    \cmidrule{2-5}\cmidrule{7-10}
+    Method & $q{=}.95$ & $.8$ & $.5$ & $.1$ && $.95$ & $.8$ & $.5$ & $.1$ \\
+    \midrule
+    ERM ($\alpha=0$) & .956 & .910 & .818 & .696 && .961 & .905 & .795 & .648 \\
+    Group balanced ($\alpha=1$) & .930 & .919 & .898 & .871 && .923 & .904 & .867 & .817 \\
+    Group DRO & .927 & .919 & \textbf{.901} & .878 && .892 & .882 & .861 & .833 \\
+    $\alpha^*$ (ours, predicted) & \textbf{.956} & \textbf{.924} & .898 & \textbf{.917} && \textbf{.961} & \textbf{.915} & \textbf{.867} & \textbf{.890} \\
+    \midrule
+    best $\alpha$ (oracle) & .956 & .925 & .901 & .922 && .961 & .916 & .870 & .892 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{E9: choosing the dial without test labels}
 
@@ -677,6 +692,14 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 
 \section{Additional results and implementation}
 \label{app:extra}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.9\linewidth]{fig1_n_effect.pdf}
+  \caption{Accuracy against training size. Dashed lines: large-sample prediction for ERM. Error bars:
+  s.d.\ over 10 seeds. ERM accuracy does not change with $n$ in any environment.}
+  \label{fig:n}
+\end{figure}
 
 \begin{figure}[t]
   \centering
