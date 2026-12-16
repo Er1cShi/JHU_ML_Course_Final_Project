@@ -37,29 +37,25 @@
 \maketitle
 
 \begin{abstract}
-A classifier trained where a ``shortcut'' feature strongly correlates with the label can achieve high
-in-distribution accuracy yet fail when that correlation changes at test time. We study this behavior
-in a two-feature Gaussian model where the Bayes predictor has a closed form, allowing us to compare
-every experiment against an exact analytical prediction. First, the Bayes-optimal predictor for the
-training environment itself relies on the shortcut with weight $\log\frac{p}{1-p}$, so collecting
-more data from the same environment does not improve out-of-distribution (OOD) accuracy: at
-$p=0.95$, the reversed-environment accuracy of logistic regression stays near $0.39$ from $n=500$
-to $n=8000$. Second, reweighting the four (label, attribute) groups by
-$w(\alpha)=(1-\alpha)+\alpha\,n/(4n_g)$ maps the training distribution to an effective environment
-with correlation $p_\alpha=p-\alpha(p-\tfrac12)$. This identity yields the full ID--OOD trade-off
-in closed form, as well as the optimal reweighting strength $\alpha^*=(p-q)/(p-\tfrac12)$ for a
-target test correlation $q$, which can exceed $1$ when the shortcut reverses. Third, model selection
-must use the same weights: choosing the regularization strength on an unweighted validation set
-increases the worst-case gap to theory from $0.013$ to $0.059$ at $n=8000$. Fourth, when a second,
-unlabeled shortcut is present, reweighting the known shortcut leaves the hidden one intact while
-removing its counterweight: at $\alpha=1$, accuracy when the hidden shortcut flips drops from
-$0.92$ to $0.67$. Across 81 synthetic settings, measured accuracy differs from the theoretical
-prediction by $0.0018$ on average. On corner-marked MNIST, a small CNN switches from the marker to
-the digit near the reweighting strength predicted by the same identity. On Waterbirds and CelebA,
-$\alpha^*$ is within $0.005$ of the oracle-best reweighting strength and retains this accuracy when
-$q$ is estimated from unlabeled test images held out from evaluation. However, even a few percent of group-label noise sharply
-limits how far reweighting can shift the effective training environment, which we also characterize
-in closed form.
+When a ``shortcut'' feature strongly correlates with the label during training, a classifier can
+perform well in distribution yet fail once that correlation shifts. We study this behavior in a
+two-feature Gaussian model whose Bayes predictor has a closed form, so every experiment can be
+checked against an exact prior prediction. Because the training environment's Bayes-optimal rule
+itself weights the shortcut by $\log\frac{p}{1-p}$, collecting more data from the same environment
+cannot fix out-of-distribution (OOD) error: at $p=0.95$, logistic regression stays near $0.39$
+reversed-environment accuracy from $n=500$ to $n=8000$. Group reweighting
+$w(\alpha)=(1-\alpha)+\alpha\,n/(4n_g)$ maps the training distribution to an effective correlation
+$p_\alpha=p-\alpha(p-\tfrac12)$, giving the full ID--OOD frontier in closed form and an optimal
+strength $\alpha^*=(p-q)/(p-\tfrac12)$ for test correlation $q$, above $1$ when the shortcut reverses. The same weights
+must be used for validation: unweighted regularization selection raises the worst-case gap to theory
+from $0.013$ to $0.059$ at $n=8000$. With a second, unlabeled shortcut, reweighting the known one
+leaves the hidden shortcut untouched while removing its counterweight, dropping accuracy when the
+hidden shortcut flips from $0.92$ to $0.67$ at $\alpha=1$. Across 81 synthetic settings, measured
+accuracy matches our predictions within $0.0018$ on average. Beyond Gaussians, a small CNN on
+corner-marked MNIST switches from the marker to the digit near the predicted threshold; on Waterbirds
+and CelebA, $\alpha^*$ lands within $0.005$ of the oracle-best strength and keeps this accuracy when
+$q$ is estimated from held-out unlabeled test images. Finally, we show in closed form that even a few
+percent of group-label noise sharply caps how far reweighting can shift the effective environment.
 \end{abstract}
 
 \section{Introduction}
@@ -95,20 +91,17 @@ the resulting predictions across synthetic extensions, controlled image benchmar
 \section{Related work}
 \label{sec:related}
 
-\citet{geirhos2020shortcut} characterize shortcut learning as decision rules that succeed on standard
-benchmarks but fail to transfer under distribution shift. Group distributionally robust optimization
-(Group DRO) minimizes the worst-group loss and emphasizes the role of regularization
-\citep{sagawa2020dro}. \citet{sagawa2020overparam} study why overparameterization amplifies spurious
-correlations, while \citet{idrissi2022balancing} show that simple group balancing is a strong
-baseline for worst-group accuracy. \citet{nagarajan2021failure} analyze why linear classifiers still
-rely on spurious features even when an invariant predictor exists. Colored MNIST, introduced
-alongside invariant risk minimization (IRM) \citep{arjovsky2019irm}, pairs label noise with a color
-cue; our MNIST experiments follow the same design using a corner marker. Reweighting the training
-loss to match a target distribution is classical importance weighting \citep{shimodaira2000}, though
-\citet{byrd2019importance} note that its effect can vanish for separable data in deep networks.
-Finally, \citet{li2023whac} observe on image benchmarks that mitigating one shortcut can increase
-reliance on others; our two-shortcut analysis gives an exact version of this effect where the
-mechanism can be isolated.
+\citet{geirhos2020shortcut} frame shortcut learning as decision rules that succeed on standard
+benchmarks but fail under distribution shift. To mitigate this, Group DRO minimizes worst-group loss
+with strong regularization \citep{sagawa2020dro}, though simple group balancing is often just as
+effective \citep{idrissi2022balancing}. Theoretical work shows that overparameterization amplifies
+spurious correlations \citep{sagawa2020overparam} and that linear classifiers still rely on shortcuts
+even when an invariant predictor exists \citep{nagarajan2021failure}. Our MNIST setup follows Colored
+MNIST \citep{arjovsky2019irm}, replacing color with a corner marker. Reweighting the training loss is
+classical importance weighting \citep{shimodaira2000}, whose effect can vanish for separable data in
+deep networks \citep{byrd2019importance}. On image benchmarks, \citet{li2023whac} show that fixing
+one shortcut can worsen reliance on others; our two-shortcut model isolates this mechanism in closed
+form.
 
 \section{Setting}
 \label{sec:setting}
@@ -316,10 +309,6 @@ environment decreases monotonically for $\alpha\in[0,1]$.
 \section{Experiments}
 \label{sec:experiments}
 
-We organize our experiments around the theoretical predictions above: first testing sample size,
-reweighting, validation, hidden shortcuts, and minimax selection in the Gaussian model, then moving
-to MNIST, Waterbirds, CelebA, unlabeled $q$-estimation, noisy group labels, and $K$-class settings.
-
 \subsection{Sample size, group balancing, and Group DRO}
 
 \Cref{tab:e1} reports results at $n=8000$ alongside predictions from the population logistic
@@ -434,13 +423,16 @@ switching thresholds, transitions are gradual with higher variance across seeds.
 
 \subsection{Two shortcuts with one unlabeled, and minimax reweighting}
 
-With a second, unlabeled shortcut ($p_1=0.95$, $p_2\in\{0.8,0.95\}$, 10 seeds), measured accuracy
-differs from \cref{prop:two} by $0.0035$ on average (\cref{fig:multi} in \cref{app:extra}). Balancing
-$A_1$ raises accuracy from $0.53$ to $0.89$ when $A_1$ flips, but when $A_2$ flips it falls from $0.92$
-to $0.67$ ($p_2=0.8$): the weight on $X_{z_2}$ barely changes, but its counterweight from $A_1$ is removed.
-For $q$ known only to lie in $[0.1,0.4]$, $[0.3,0.7]$ or $[0.7,0.95]$, the best $\alpha$ matches
-$\alpha_{\mathrm{mm}}=1.22$, $1.00$, $0.56$ (\cref{cor:minimax}) and the worst-case accuracy is within
-$0.003$ of the prediction ($0.845$, $0.838$, $0.860$ vs.\ $0.385$, $0.522$, $0.791$ for ERM; \cref{fig:robust}).
+\paragraph{Hidden shortcut.} With a second, unlabeled shortcut ($p_1=0.95$, $p_2\in\{0.8,0.95\}$, 10
+seeds), measured accuracy differs from \cref{prop:two} by $0.0035$ on average (\cref{fig:multi} in
+\cref{app:extra}). Balancing $A_1$ raises accuracy from $0.53$ to $0.89$ when $A_1$ flips, but when
+$A_2$ flips it falls from $0.92$ to $0.67$ ($p_2=0.8$): the weight on $X_{z_2}$ barely changes, while
+its counterweight from $A_1$ is removed.
+
+\paragraph{Minimax reweighting.} For $q$ known only to lie in $[0.1,0.4]$, $[0.3,0.7]$, or
+$[0.7,0.95]$, the best $\alpha$ matches $\alpha_{\mathrm{mm}}=1.22$, $1.00$, and $0.56$
+(\cref{cor:minimax}), and worst-case accuracy stays within $0.003$ of the prediction ($0.845$,
+$0.838$, $0.860$ vs.\ $0.385$, $0.522$, $0.791$ for ERM; \cref{fig:robust} in \cref{app:extra}).
 
 \subsection{Testing $\alpha^*$ on real images (Waterbirds and CelebA)}
 \label{sec:real}
@@ -467,10 +459,12 @@ leaves residual reliance on the shortcut. Reducing the feature dimension to 16--
 this crossing point closer to $1$ ($1.1$--$1.3$; \cref{tab:wb}), consistent with
 \citet{sagawa2020overparam}.
 
-\paragraph{Why the crossing is above 1.} Weighted logistic regression responds to weight times residual, so a
-head that fits the few minority training images sees a world closer to $p$ than $p_\alpha$. Varying $C$, training
-size and backbone, the crossing rises from $1.3$--$1.6$ to $2.0$--$2.1$ as these images become fitted, and noise
-features reproduce it in the Gaussian model; a group-labeled validation set locates it within $0.07$ (\cref{app:crossing}).
+\paragraph{Why the crossing is above 1.} Weighted logistic regression responds to weight times
+residual, so a linear head that fits the few minority training images sees an effective environment
+closer to $p$ than $p_\alpha$. Varying $C$, training size, and backbone, the crossing rises from
+$1.3$--$1.6$ to $2.0$--$2.1$ as these images become fitted, and adding isotropic noise features
+reproduces this offset in the Gaussian model; a group-labeled validation set locates the crossing
+within $0.07$ (\cref{app:crossing}).
 
 \begin{table}[t]
   \caption{Real-image benchmarks: test accuracy across four test environments $q$ after training at
@@ -512,7 +506,7 @@ over $\alpha=1$ at $q=0.1$ is $0.055$ and $0.064$.
 We flip each group label with probability $\eta\in\{0.05,0.1,0.2\}$. In the synthetic model the realized
 agreement matches \eqref{eq:peff} within $0.0013$ and accuracy matches the prediction (mean gap $0.0031$
 over 135 cells; \cref{fig:noisy} in \cref{app:extra}). The cost is large: reversed-environment accuracy at
-$\alpha=1.89$ drops from $0.926$ to $0.814$, $0.711$ and $0.566$. Waterbirds and CelebA follow
+$\alpha=1.89$ drops from $0.926$ to $0.814$, $0.711$, and $0.566$. Waterbirds and CelebA follow
 \eqref{eq:peff} within $0.010$ and degrade similarly ($0.917\to0.767$ and $0.890\to0.699$ at $\eta=0.2$).
 
 \paragraph{Inferred groups.} Marking examples misclassified by a cross-fitted ERM model as rare, as in
@@ -528,19 +522,22 @@ at $q=0$ shrinks with $K$ ($0.142, 0.073, 0.024, 0.007$), while under-balancing 
 ($K=10$: $0.615$ at $\alpha^*=0.53$ vs.\ $0.496$ at $\alpha=1$). On 10-class MNIST a CNN switches from the
 square to the digit around $\alpha\approx0.28$ (predicted $0.235$) and collapses near $\alpha_{\max}=1.12$.
 
-\section{Discussion and limitations}
+\section{Limitations}
 \label{sec:discussion}
 
-\paragraph{Limitations.} The simple Gaussian model limits external validity. Estimating $q$ needs an attribute proxy, and
+The simple Gaussian model limits external validity. Estimating $q$ requires an attribute proxy, and
 \cref{prop:noisy} assumes feature-independent noise. On real images we train only a linear head, whose
-crossing point shifts above $\alpha=1$ (\cref{sec:real}); we give no corrected strength and do not compare with IRM \citep{arjovsky2019irm}.
+crossing point shifts above $\alpha=1$ (\cref{sec:real}); we do not derive a corrected $\alpha^*$ for
+this offset, nor do we compare against multi-environment methods such as IRM \citep{arjovsky2019irm}.
 
 \section{Conclusion}
-Collecting more data from a biased training environment does not improve OOD accuracy, whereas group
-reweighting steers the classifier along a closed-form ID--OOD frontier. The same identity predicts
-a CNN's cue switch, the fragility from a hidden shortcut, the ceiling from noisy group labels, and
-the shrinking room for over-balancing with $K$ classes. On
-Waterbirds and CelebA, the closed-form strength $\alpha^*$ is within $0.005$ of the oracle optimum, even when $q$ is estimated without test labels.
+In a biased training environment, relying on a reliable shortcut is Bayes-optimal, so more data from
+the same distribution cannot improve OOD accuracy. Group reweighting works by shifting the effective
+training correlation linearly in $\alpha$, which places standard group balancing ($\alpha=1$) as a
+single point on a closed-form ID--OOD frontier. Although derived in a simple Gaussian model, this
+identity predicts where a CNN switches cues, multi-shortcut fragility, the ceiling imposed by
+noisy group labels, and an effective reweighting strength on Waterbirds and CelebA within $0.005$ of
+the oracle optimum---even when $q$ is estimated without test labels.
 
 \paragraph{Code and contributions.} \url{https://github.com/Er1cShi/JHU_ML_Course_Final_Project}
 (scripts in \cref{app:extra}). All four authors contributed equally.
@@ -864,18 +861,18 @@ $q$-estimation, about 2\,min per dataset; outputs \texttt{e11\_*}), and \texttt{
 (noisy and inferred groups, about 3\,min for synthetic and 30--60\,min per real dataset; outputs
 \texttt{e12\_*}).
 
-
 \section{The offset of the crossing point on real features}
 \label{app:crossing}
 
-Because accuracy is linear in $q$, all test worlds have equal accuracy at the $\alpha$ where majority- and
-minority-group test accuracies are equal. \Cref{prop:reweight} places this crossing at $\alpha=1$; \cref{sec:real} measures
-$1.4$--$1.5$. We locate the crossing by linear interpolation on a grid of 21 values of $\alpha\in[0,2.1]$.
+Because accuracy is linear in $q$, all test environments have equal accuracy at the $\alpha$ where
+majority- and minority-group test accuracies are equal. \Cref{prop:reweight} places this crossing at
+$\alpha=1$, whereas \cref{sec:real} measures $1.4$--$1.5$. We locate the crossing by linear
+interpolation on a grid of 21 values of $\alpha\in[0,2.1]$.
 
 \paragraph{Mechanism.} At the optimum of weighted $\ell_2$-logistic regression with labels in $\{0,1\}$,
 $\sum_i w_i(y_i-\sigma_i)x_i=\beta/C$, where $\sigma_i$ is the fitted probability. An example therefore acts
-through $w_ir_i$ with residual $r_i=|y_i-\sigma_i|$, not through $w_i$ alone. We summarize the world the fit
-responds to by the residual-weighted agreement
+through $w_ir_i$ with residual $r_i=|y_i-\sigma_i|$, not through $w_i$ alone. We summarize the effective
+environment the fit responds to by the residual-weighted agreement
 \[
   p_{\text{res}}=\frac{\sum_{i:A_i=Y_i}w_ir_i}{\sum_iw_ir_i},
 \]
@@ -884,13 +881,13 @@ the crossing.
 
 \paragraph{Gaussian model with noise features.} We append $d\in\{0,64,512,2048\}$ independent $N(0,1)$
 features to the model of \cref{sec:setting}, with 1113 training examples per class (as on Waterbirds),
-$p=0.95$ and 5 seeds. With $C$ selected by weighted validation the crossing is $1.04$, $1.15$, $1.53$ and $1.54$, and the
-training accuracy on the minority groups at $\alpha=1$ rises from $0.87$ ($d=0$) to $1.00$ ($d\ge512$). At
-fixed $C$ the crossing rises monotonically as regularization weakens (\cref{fig:crossing}a). For $d\ge64$ the
-$\alpha$ at which $p_{\text{res}}=\tfrac12$ is within $0.02$ of the crossing.
+$p=0.95$, and 5 seeds. With $C$ selected by weighted validation, the crossing is $1.04$, $1.15$, $1.53$, and
+$1.54$, and the training accuracy on the minority groups at $\alpha=1$ rises from $0.87$ ($d=0$) to $1.00$
+($d\ge512$). At fixed $C$, the crossing rises monotonically as regularization weakens (\cref{fig:crossing}a).
+For $d\ge64$, the $\alpha$ at which $p_{\text{res}}=\tfrac12$ is within $0.02$ of the crossing.
 
 \paragraph{Image features.} On the training sets of \cref{sec:real} we vary $C\in\{10^{-4},3\cdot10^{-4},\dots,10^{-1}\}$, the
-training size (25, 50 and 100\%, with $C$ selected by weighted validation) and the backbone, adding ViT-B/16
+training size (25, 50, and 100\%, with $C$ selected by weighted validation), and the backbone, adding ViT-B/16
 \citep{dosovitskiy2021vit} with SWAG weights \citep{singh2022swag} (768-d) on Waterbirds; 5 seeds
 (\cref{fig:crossing}b, \cref{tab:crossing}). (i) For all three feature sets the crossing rises with $C$, from
 $1.31$--$1.59$ at $C=10^{-4}$ to $2.03$--$2.07$ at $C=0.1$, while the minority training accuracy at $\alpha=1$
@@ -899,7 +896,7 @@ rises from $0.88$--$0.95$ to $1.00$. (ii) A smaller training set raises the cros
 768-d ViT features cross later than the 2048-d ResNet features at every $C$, so the dimension alone does not
 determine the offset.
 
-\paragraph{Predicting the crossing.} On images $p_{\text{res}}=\tfrac12$ is reached well before the crossing
+\paragraph{Predicting the crossing.} On images, $p_{\text{res}}=\tfrac12$ is reached well before the crossing
 (\cref{fig:crossing}c): by $0.33$ (Waterbirds, ResNet-50) to $0.57$--$0.68$ (CelebA, ViT) at $C=10^{-4}$,
 narrowing to $0.03$--$0.14$ at $C=0.1$. Under strong regularization the minority training images are not
 memorized, yet the crossing stays above $1$. The remaining offset is consistent with the gap between training
@@ -907,12 +904,12 @@ and test accuracy on minority groups of tens to a few hundred images, which trai
 A cross-fitted $p_{\text{res}}$ with out-of-fold residuals (5 folds stratified by group) errs in the other
 direction ($p_{\text{res}}=\tfrac12$ at $\alpha=0.14$--$0.77$ on Waterbirds). The crossing measured on the
 group-labeled validation set is within $0.07$ of the test crossing in all 30 settings (median $0.03$). It
-estimates the offset without test labels, but we have not evaluated a reweighting strength corrected by it for each $q$.
+estimates the offset without test labels, though we have not evaluated a reweighting strength corrected by it for each $q$.
 
 \begin{figure}[h]
   \centering
   \includegraphics[width=\linewidth]{fig14_crossing.pdf}
-  \caption{Crossing of the test worlds. (a) Gaussian model with $d$ noise features; (b) image features;
+  \caption{Crossing of the test environments. (a) Gaussian model with $d$ noise features; (b) image features;
   solid: measured crossing, dashed: $\alpha$ at which $p_{\text{res}}=\tfrac12$, against fixed $C$ (mean of
   5 seeds). (c) Measured crossing against $p_{\text{res}}$ (crosses) and against the validation crossing
   (circles); colors as in (b).}
@@ -947,7 +944,7 @@ estimates the offset without test labels, but we have not evaluated a reweightin
 \end{table}
 
 \paragraph{Code.} Scripts: \texttt{b\_fair\_qhat.py} (held-out $\hat q$), \texttt{d\_toy\_highdim.py} and
-\texttt{d\_real\_ablation.py} (this appendix), \texttt{extract\_features.py} (ViT features) and
+\texttt{d\_real\_ablation.py} (this appendix), \texttt{extract\_features.py} (ViT features), and
 \texttt{bd\_figures.py} (\cref{fig:qhat_fair,fig:crossing}).
 
 \end{document}
