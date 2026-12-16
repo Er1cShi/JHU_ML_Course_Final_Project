@@ -11,7 +11,6 @@ an unknown test world, noisy group labels and more than two classes.
 
 - Report (NeurIPS style, main text 8 pages): [report/main.pdf](report/main.pdf)
 - Results brief in Chinese (data, methods, figures, results): [docs/Project_Results_Brief.pdf](docs/Project_Results_Brief.pdf)
-- Slides, speech script, mock Q&A and the live reweighting-dial demo: [slides/](slides/)
 
 ## Setting
 
