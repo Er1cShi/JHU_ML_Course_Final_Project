@@ -40,7 +40,7 @@
 A classifier trained where a ``shortcut'' feature is strongly correlated with the label can be
 accurate in distribution and fail when that correlation changes. We study this in a two-feature
 Gaussian model in which the Bayes predictor is available in closed form, so every experiment can
-be compared with a prediction made before it is run. We show three things. First, the training
+be compared with a prediction made before it is run. We show four things. First, the training
 environment's optimal predictor itself relies on the shortcut with weight $\log\frac{p}{1-p}$,
 so collecting more data from the same environment does not improve out-of-distribution accuracy:
 at $p=0.95$ the reversed-environment accuracy of logistic regression stays near $0.39$ from
@@ -55,7 +55,7 @@ shortcut leaves the hidden one untouched and removes its counterweight: at $\alp
 the hidden shortcut flips falls from $0.92$ to $0.67$. Across 81 synthetic settings the measured
 accuracy differs from the prediction by 0.0018 on average. On MNIST digits with a corner marker, a small CNN switches from the marker to
 the digit near the reweighting strength predicted by the same identity. On Waterbirds and CelebA the predicted dial is within
-$0.005$ of the best, and stays there when $q$ is estimated from unlabeled test data; a few percent of
+$0.005$ of the best, and stays there when $q$ is estimated from unlabeled test images held out from evaluation; a few percent of
 group-label noise, however, caps how far reweighting can move the training world, in closed form.
 \end{abstract}
 
@@ -64,12 +64,12 @@ group-label noise, however, caps how far reweighting can move the training world
 
 Deep networks often solve a task through a cue that happens to be predictive in the training data
 rather than through the intended signal, a behaviour called \emph{shortcut learning}
-\cite{geirhos2020shortcut}. Standard examples are background texture or a watermark that
+\citep{geirhos2020shortcut}. Standard examples are background texture or a watermark that
 co-occurs with a class. The model then scores well on an in-distribution (ID) test set and fails
 once the cue's relation to the label changes.
 
 Two remedies are common in practice: collect more data, or reweight training examples so that
-groups defined by (label, spurious attribute) count equally \cite{sagawa2020dro,idrissi2022balancing}.
+groups defined by (label, spurious attribute) count equally \citep{sagawa2020dro,idrissi2022balancing}.
 This report asks how much each remedy helps, and whether the answer can be predicted rather than
 only measured. We work in a model small enough that the optimal predictor is known exactly, then
 check one prediction on images.
@@ -96,14 +96,14 @@ check one prediction on images.
 
 \citet{geirhos2020shortcut} frame shortcut learning as decision rules that work on standard
 benchmarks but do not transfer. Group distributionally robust optimization (Group DRO) minimizes
-the worst group loss and highlights the role of regularization \cite{sagawa2020dro};
+the worst group loss and highlights the role of regularization \citep{sagawa2020dro};
 \citet{sagawa2020overparam} study why overparameterized models amplify spurious correlations, and
 \citet{idrissi2022balancing} report that simple group balancing is a strong baseline for worst-group
 accuracy. \citet{nagarajan2021failure} analyse why linear classifiers rely on spurious features
 even when an invariant predictor exists. Colored MNIST, introduced with invariant risk minimization
-\cite{arjovsky2019irm}, combines label noise with a color cue; our MNIST variant follows this idea
+\citep{arjovsky2019irm}, combines label noise with a color cue; our MNIST variant follows this idea
 with a corner marker. Reweighting the training loss to match a target distribution is classical
-importance weighting \cite{shimodaira2000}; \citet{byrd2019importance} show its effect can vanish
+importance weighting \citep{shimodaira2000}; \citet{byrd2019importance} show its effect can vanish
 for separable data in deep networks. \citet{li2023whac} observe on image benchmarks that mitigating one shortcut can
 amplify reliance on others; our E5 gives an exact version of this effect in a model where its
 cause can be isolated.
@@ -129,10 +129,10 @@ for 10 seeds.
 
 
 \paragraph{Methods.} All methods are $\ell_2$-regularized logistic regression on standardized
-features \cite{pedregosa2011sklearn}, with $C\in\{0.01,0.1,1,10,100\}$ chosen by validation log loss
+features \citep{pedregosa2011sklearn}, with $C\in\{0.01,0.1,1,10,100\}$ chosen by validation log loss
 and threshold $0.5$. \textbf{ERM} uses unit weights. \textbf{Group balanced (GB)} uses weight
 $n/(4n_g)$ for an example in group $g=(Y,A)$, so each of the four groups carries total weight $n/4$.
-\textbf{Group DRO} \cite{sagawa2020dro} minimizes the largest group loss
+\textbf{Group DRO} \citep{sagawa2020dro} minimizes the largest group loss
 $\max_g \hat R_g(\theta)+\|w\|^2/(2Cn)$ with the online algorithm of \citet{sagawa2020dro} (full batch,
 group step size $0.01$), and selects $C$ by worst-group validation log loss.
 \textbf{Stable only} uses $X_s$ alone and serves as a reference that knows which feature is stable.
@@ -203,7 +203,7 @@ $0.928$, compared with $0.841$ for GB ($\alpha=1$). The whole frontier is
 $\alpha\mapsto\big(\Acc(p_\alpha,p),\,\Acc(p_\alpha,q)\big)$.
 \end{corollary}
 
-\Cref{cor:alpha} is importance weighting \cite{shimodaira2000} written in group form; what the
+\Cref{cor:alpha} is importance weighting \citep{shimodaira2000} written in group form; what the
 model adds is that every point on the frontier has a closed form, and that \emph{over-balancing}
 ($\alpha>1$) is the correct choice when the shortcut is expected to reverse.
 
@@ -242,7 +242,7 @@ maximized at $r=q$ with zero slope, training at $\hat\alpha=\alpha^*(\hat q)$ lo
 $O\big((\hat q-q)^2\big)$ accuracy.
 \end{proposition}
 
-This is the moment estimator of label-shift correction \cite{lipton2018bbse} applied to the agreement
+This is the moment estimator of label-shift correction \citep{lipton2018bbse} applied to the agreement
 between a prediction and the attribute. A good $f$ is one with large $a-b$, i.e.\ one that is right on
 both kinds of examples; the group-balanced model ($\alpha=1$) is a natural choice.
 
@@ -376,8 +376,8 @@ use the weighted rule; the unweighted runs (another 480 models) are kept in \tex
 
 \subsection{E4: an image-level check on MNIST}
 
-\paragraph{Construction.} We keep MNIST digits 0 and 1 \cite{lecun1998mnist} (12\,665 training images,
-10\% held out for validation; 2115 test images). As in Colored MNIST \cite{arjovsky2019irm}, the
+\paragraph{Construction.} We keep MNIST digits 0 and 1 \citep{lecun1998mnist} (12\,665 training images,
+10\% held out for validation; 2115 test images). As in Colored MNIST \citep{arjovsky2019irm}, the
 observed label is the digit flipped with probability $0.25$, so the digit predicts $Y$ with accuracy
 $Q=0.75$ in every environment. The shortcut is a $4\times4$ patch in the top-left corner, light
 ($0.25$) for $A=-1$ and dark ($0.75$) for $A=+1$, with $P(A=Y)=0.95$ in training
@@ -436,20 +436,25 @@ $0.838$, $0.860$ (predicted $0.846$, $0.841$, $0.861$; ERM $0.385$, $0.522$, $0.
 
 \Cref{prop:reweight} is a statement about weights, not about Gaussians: for any data, $w(\alpha)$ moves
 the training agreement rate to $p_\alpha$ exactly. Whether $\alpha^*=(p-q)/(p-\tfrac12)$ is then the best
-dial depends on the model, so we test it on Waterbirds \cite{sagawa2020dro}, where $Y$ is the bird type
-and $A$ the background. We freeze an ImageNet ResNet-50 \cite{he2016resnet} (2048-d features) and fit
+dial depends on the model, so we test it on Waterbirds \citep{sagawa2020dro}, where $Y$ is the bird type
+and $A$ the background. We freeze an ImageNet ResNet-50 \citep{he2016resnet} (2048-d features) and fit
 $L_2$ logistic regression. Training uses 1113 images per class with $p=0.95$, validation is
 reweighted as in E3, and a test world's accuracy is computed exactly from the four test-group accuracies.
 
 Over $q\in\{0.95,0.8,0.5,0.3,0.1\}$ and 10 resamples, using $\alpha^*$ loses at most $0.005$ accuracy
 against the best $\alpha$ on a grid of step $0.1$ (\cref{tab:real}; per-$\alpha$ curves in \cref{fig:wb,tab:wb}).
 When the background flips ($q=0.1$), ERM reaches $0.696$, group balancing $0.871$, Group DRO
-\cite{sagawa2020dro} $0.878$ and $\alpha^*=1.89$ $0.917$ (best: $0.922$ at $\alpha=2.1$). The rule is not
+\citep{sagawa2020dro} $0.878$ and $\alpha^*=1.89$ $0.917$ (best: $0.922$ at $\alpha=2.1$). The rule is not
 exact: the best $\alpha$ is $0.1$--$0.4$ larger than $\alpha^*$ and the curves for all $q$ cross at
-$\alpha\approx1.5$ rather than $1$, i.e.\ group balancing leaves some reliance on the background (with 16--512 PCA features it moves to $1.1$--$1.3$, cf.\ \cite{sagawa2020overparam}).
-On CelebA \cite{liu2015celeba} ($Y$ = blond hair, $A$ = gender, 4211 training images per class) the
+$\alpha\approx1.5$ rather than $1$, i.e.\ group balancing leaves some reliance on the background (with 16--512 PCA features it moves to $1.1$--$1.3$, \citep[cf.][]{sagawa2020overparam}).
+On CelebA \citep{liu2015celeba} ($Y$ = blond hair, $A$ = gender, 4211 training images per class) the
 picture repeats: $\alpha^*$ loses at most $0.004$; flipped, ERM gets $0.648$, group balancing $0.817$,
 Group DRO $0.833$ and $\alpha^*$ $0.890$ (best $0.892$ at $\alpha=1.8$); curves cross at $\alpha\approx1.4$.
+
+\paragraph{Why the crossing is above 1.} Weighted logistic regression responds to weight times residual, so a
+head that fits the few minority training images sees a world closer to $p$ than $p_\alpha$. Varying $C$, training
+size and backbone, the crossing rises from $1.3$--$1.6$ to $2.0$--$2.1$ as these images become fitted, and noise
+features reproduce it in the Gaussian model; a group-labeled validation set locates it within $0.07$ (\cref{app:crossing}).
 
 
 \begin{table}[t]
@@ -481,10 +486,10 @@ Group DRO $0.833$ and $\alpha^*$ $0.890$ (best $0.892$ at $\alpha=1.8$); curves 
 We apply \cref{prop:qhat} with $f$ the group-balanced model and estimate $a,b$ on validation data. In the
 toy model $\hat A=\sign(x_z)$; on Waterbirds and CelebA $\hat A$ comes from a logistic-regression
 attribute classifier trained on the training split (test accuracy $0.89$, $0.94$). With $m=500$--$1000$ unlabeled test points
-the estimate is unbiased up to $0.04$ (\cref{fig:qhat}); the accuracy lost
-against the dial computed from the true $q$ is at most $0.006$ (toy), $0.0003$ (Waterbirds) and $0.001$
-(CelebA), and at most $0.012$ with only $m=100$ test points. The gain over
-$\alpha=1$ is kept: reversed, $0.918$ vs $0.871$ (Waterbirds), $0.889$ vs $0.817$ (CelebA).
+the estimate is unbiased up to $0.04$ and loses at most $0.006$ (\cref{fig:qhat}). On the images, $\hat q$ uses one
+group-stratified half of the test set and accuracy the other (\cref{fig:qhat_fair}); the loss against the dial from
+the true $q$ is at most $0.001$ (Waterbirds) and $0.004$ (CelebA) for $m\ge500$, and the gain over $\alpha=1$ at
+$q=0.1$ is $0.055$ and $0.064$.
 
 
 
@@ -499,7 +504,7 @@ $\eta=0.05,0.1,0.2$. On Waterbirds the realised $p_{\text{eff}}$ again follows
 $0.871$, $0.832$ and $0.767$ (CelebA: $0.890$ to $0.816$, $0.772$, $0.699$; gap to \eqref{eq:peff} $0.005$).
 
 \emph{Inferred groups.} Without group labels we mark as rare the training examples that a cross-fitted
-ERM model misclassifies, the error-set idea of JTT \cite{liu2021jtt}. This noise depends on $x$ ($\eta_c\le0.03$, but $\eta_r=0.33$, $0.65$, $0.58$ on toy, Waterbirds, CelebA:
+ERM model misclassifies, the error-set idea of JTT \citep{liu2021jtt}. This noise depends on $x$ ($\eta_c\le0.03$, but $\eta_r=0.33$, $0.65$, $0.58$ on toy, Waterbirds, CelebA:
 rare examples that the stable feature gets right are missed). \Cref{eq:peff} still gives the realised
 agreement but not the accuracy: in the toy model the reversed-world accuracy peaks at $0.918$ ($\alpha=1.5$) and then
 collapses together with ID accuracy (to $0.05$ at $\alpha=1.89$), and on Waterbirds and CelebA the best reversed
@@ -533,8 +538,8 @@ label noise caps how far it can move it (\cref{prop:noisy}).
 features, and shifts that only change group proportions; the Gaussian model is chosen so predictions
 are exact, which limits external validity. Estimating $q$ needs an attribute proxy at test time, and
 \cref{prop:noisy} needs noise independent of the features, which inferred groups violate (E10). E4 and E11 use one small CNN and 3 seeds. On Waterbirds and CelebA we use frozen features and a linear head; the
-best dial can differ slightly from $\alpha^*$, which the theory does not explain. We did not compare with
-methods that need several training environments, such as IRM \cite{arjovsky2019irm}.
+best dial can differ slightly from $\alpha^*$ (E8), and we give no corrected dial. We did not compare with
+methods that need several training environments, such as IRM \citep{arjovsky2019irm}.
 
 \section{Conclusion}
 More data from the training environment does not change OOD accuracy, while reweighting moves the
@@ -555,8 +560,6 @@ derivations were checked by independent numerical routes in the code: Monte Carl
 \eqref{eq:acc}, numerical integration against the sign approximation, and a 2-million-sample fit for
 the population logistic minimizer. Human judgment chose the topic, asked for the MNIST experiment, the Waterbirds and CelebA checks, the label-free estimate of $q$, the noisy-group analysis and the multi-class extension,
 and the closed-form frontier as the originality direction, and decided what to report.
-\textit{[TODO: describe which derivations and citations we checked by hand, what we changed or
-rejected, and how we prompted.]}
 
 {\small
 \bibliographystyle{plainnat}
@@ -720,6 +723,16 @@ of M-estimators the fitted coefficients converge to $\beta(p)$ as $n\to\infty$.
 
 \begin{figure}[h]
   \centering
+  \includegraphics[width=0.92\linewidth]{fig15_fair_qhat.pdf}
+  \caption{E9 on images with disjoint halves of the test set: $\hat q$ is estimated from $m$ unlabeled images of
+  one half and accuracy is measured on the other. Blue: gain of $\alpha(\hat q)$ over group balancing; orange:
+  gain of the dial computed from the true $q$ over $\alpha(\hat q)$ ($m=500$). Means over 10 seeds; 95\%
+  intervals from a hierarchical bootstrap over seeds and evaluation images (2000 replicates).}
+  \label{fig:qhat_fair}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
   \includegraphics[width=0.92\linewidth]{fig12_noisy_groups.pdf}
   \caption{E10. Reversed-world accuracy when the weights use noisy groups. Left: toy model, lines from
   \cref{prop:noisy} with the measured noise rates, dots measured (10 seeds). Right: Waterbirds (solid)
@@ -844,5 +857,91 @@ paired differences 2000 times. E1 takes about 20\,s, E3 about 1\,min, E5 and E6 
 about 4\,min. Scripts for the later additions: \texttt{extra\_data.py} (E1b), \texttt{estimate\_q.py} (E9;
 results \texttt{e11\_*}) and \texttt{noisy\_groups.py} (E10; results \texttt{e12\_*}); E9 takes about 2\,min per
 dataset, E10 about 3\,min (toy) and 30--60\,min per real dataset on 4 shared CPU cores.
+
+\clearpage
+\section{The offset of the best dial on real features}
+\label{app:crossing}
+
+Because accuracy is linear in $q$, all test worlds have equal accuracy at the $\alpha$ where majority- and
+minority-group test accuracies are equal. \Cref{prop:reweight} places this crossing at $\alpha=1$; E8 measures
+$1.4$--$1.5$. We locate the crossing by linear interpolation on a grid of 21 values of $\alpha\in[0,2.1]$.
+
+\paragraph{Mechanism.} At the optimum of weighted $\ell_2$-logistic regression with labels in $\{0,1\}$,
+$\sum_i w_i(y_i-\sigma_i)x_i=\beta/C$, where $\sigma_i$ is the fitted probability. An example therefore acts
+through $w_ir_i$ with residual $r_i=|y_i-\sigma_i|$, not through $w_i$ alone. We summarize the world the fit
+responds to by the residual-weighted agreement
+\[
+  p_{\text{res}}=\frac{\sum_{i:A_i=Y_i}w_ir_i}{\sum_iw_ir_i},
+\]
+computed on training data only, and ask whether the $\alpha$ at which $p_{\text{res}}=\tfrac12$ coincides with
+the crossing.
+
+\paragraph{Gaussian model with noise features.} We append $d\in\{0,64,512,2048\}$ independent $N(0,1)$
+features to the model of \cref{sec:setting}, with 1113 training examples per class (as on Waterbirds),
+$p=0.95$ and 5 seeds. With $C$ selected as in E8 the crossing is $1.04$, $1.15$, $1.53$ and $1.54$, and the
+training accuracy on the minority groups at $\alpha=1$ rises from $0.87$ ($d=0$) to $1.00$ ($d\ge512$). At
+fixed $C$ the crossing rises monotonically as regularization weakens (\cref{fig:crossing}a). For $d\ge64$ the
+$\alpha$ at which $p_{\text{res}}=\tfrac12$ is within $0.02$ of the crossing.
+
+\paragraph{Image features.} On the E8 training sets we vary $C\in\{10^{-4},3\cdot10^{-4},\dots,10^{-1}\}$, the
+training size (25, 50 and 100\%, with $C$ selected as in E8) and the backbone, adding ViT-B/16
+\citep{dosovitskiy2021vit} with SWAG weights \citep{singh2022swag} (768-d) on Waterbirds; 5 seeds
+(\cref{fig:crossing}b, \cref{tab:crossing}). (i) For all three feature sets the crossing rises with $C$, from
+$1.31$--$1.59$ at $C=10^{-4}$ to $2.03$--$2.07$ at $C=0.1$, while the minority training accuracy at $\alpha=1$
+rises from $0.88$--$0.95$ to $1.00$. (ii) A smaller training set raises the crossing on Waterbirds
+(ResNet-50: $1.46$, $1.73$, $1.73$ at 100, 50, 25\%) but hardly on CelebA ($1.45$, $1.47$, $1.50$). (iii) The
+768-d ViT features cross later than the 2048-d ResNet features at every $C$, so the dimension alone does not
+determine the offset.
+
+\paragraph{Predicting the crossing.} On images $p_{\text{res}}=\tfrac12$ is reached well before the crossing
+(\cref{fig:crossing}c): by $0.33$ (Waterbirds, ResNet-50) to $0.57$--$0.68$ (CelebA, ViT) at $C=10^{-4}$,
+narrowing to $0.03$--$0.14$ at $C=0.1$. Under strong regularization the minority training images are not
+memorized, yet the crossing stays above $1$. The remaining offset is consistent with the gap between training
+and test accuracy on minority groups of tens to a few hundred images, which training residuals cannot measure.
+A cross-fitted $p_{\text{res}}$ with out-of-fold residuals (5 folds stratified by group) errs in the other
+direction ($p_{\text{res}}=\tfrac12$ at $\alpha=0.14$--$0.77$ on Waterbirds). The crossing measured on the
+group-labeled validation set is within $0.07$ of the test crossing in all 30 settings (median $0.03$). It
+estimates the offset without test labels, but we have not evaluated a dial corrected by it for each $q$.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{fig14_crossing.pdf}
+  \caption{Crossing of the test worlds. (a) Gaussian model with $d$ noise features; (b) image features;
+  solid: measured crossing, dashed: $\alpha$ at which $p_{\text{res}}=\tfrac12$, against fixed $C$ (mean of
+  5 seeds). (c) Measured crossing against $p_{\text{res}}$ (crosses) and against the validation crossing
+  (circles); colors as in (b).}
+  \label{fig:crossing}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \small
+  \caption{Image features. Each cell: test crossing / $\alpha$ at which $p_{\text{res}}=\tfrac12$ /
+  validation crossing / minority training accuracy at $\alpha=1$. Top: fixed $C$, full training set. Bottom:
+  $C$ selected as in E8, fraction of the training set (last column omitted).}
+  \label{tab:crossing}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    $C$ & Waterbirds, ResNet-50 & Waterbirds, ViT-B/16 & CelebA, ResNet-50 \\
+    \midrule
+    $10^{-4}$           & 1.31 / 0.98 / 1.37 / .95 & 1.59 / 0.92 / 1.60 / .93 & 1.33 / 0.76 / 1.37 / .88 \\
+    $3\cdot10^{-4}$     & 1.46 / 1.09 / 1.48 / .98 & 1.63 / 0.90 / 1.60 / .95 & 1.40 / 0.76 / 1.47 / .92 \\
+    $10^{-3}$           & 1.67 / 1.33 / 1.67 / .99 & 1.76 / 0.97 / 1.72 / 1.00 & 1.55 / 0.83 / 1.62 / .96 \\
+    $3\cdot10^{-3}$     & 1.85 / 1.62 / 1.84 / 1.00 & 1.90 / 1.17 / 1.83 / 1.00 & 1.73 / 1.00 / 1.78 / .98 \\
+    $10^{-2}$           & 1.99 / 1.86 / 1.98 / 1.00 & 2.00 / 1.50 / 1.94 / 1.00 & 1.90 / 1.34 / 1.92 / 1.00 \\
+    $3\cdot10^{-2}$     & 2.03 / 1.99 / 2.03 / 1.00 & 2.02 / 1.76 / 2.01 / 1.00 & 2.00 / 1.65 / 2.01 / 1.00 \\
+    $10^{-1}$           & 2.06 / 2.04 / 2.07 / 1.00 & 2.06 / 1.95 / 2.05 / 1.00 & 2.03 / 1.90 / 2.04 / 1.00 \\
+    \midrule
+    fraction & & & \\
+    25\%  & 1.73 / 1.54 / 1.79 & 1.98 / 1.47 / 2.01 & 1.50 / 1.03 / 1.53 \\
+    50\%  & 1.73 / 1.49 / 1.80 & 1.95 / 1.36 / 1.92 & 1.47 / 0.92 / 1.52 \\
+    100\% & 1.46 / 1.12 / 1.48 & 1.90 / 1.17 / 1.83 & 1.45 / 0.86 / 1.49 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Code.} Scripts: \texttt{b\_fair\_qhat.py} (held-out $\hat q$), \texttt{d\_toy\_highdim.py} and
+\texttt{d\_real\_ablation.py} (this appendix), \texttt{extract\_features.py} (ViT features) and
+\texttt{bd\_figures.py} (\cref{fig:qhat_fair,fig:crossing}).
 
 \end{document}
