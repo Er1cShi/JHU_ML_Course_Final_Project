@@ -43,6 +43,8 @@ The key identity: weighting by `w(alpha)` turns the training data into a world w
 | E8 | Real photos (frozen ResNet-50 features + logistic regression): `alpha*` is within 0.005 of the best dial on Waterbirds and CelebA. Reversed world (q = 0.1): Waterbirds ERM 0.696, balanced 0.871, Group DRO 0.878, `alpha*` 0.917; CelebA 0.648 / 0.817 / 0.833 / 0.890. |
 | E9 | q can be estimated from unlabeled test data (BBSE-style); the dial from the estimate loses at most 0.006 (toy), 0.0003 (Waterbirds), 0.001 (CelebA) against the dial from the true q. |
 | E10 | Noisy group labels shrink the reachable worlds in closed form; at `alpha = 1.89` reversed-world accuracy on Waterbirds falls from 0.917 to 0.871 / 0.832 / 0.767 at 5 / 10 / 20% noise. Groups inferred from ERM errors: the formula predicts the group mix but not the accuracy. |
+| E12 (App. C) | Held-out check of E9 on real images: q is estimated on one group-stratified half of the test set and accuracy is measured on the other. For m >= 500 the loss against the true-q dial is at most 0.001 (Waterbirds) and 0.004 (CelebA); gain over alpha = 1 at q = 0.1 is 0.055 / 0.064. |
+| E13 (App. D) | Why the measured crossing on real features sits above alpha = 1: varying C, training size and backbone (ResNet-50, ViT-B/16 SWAG), the crossing rises from 1.3-1.6 to 2.0-2.1 as minority training images become fitted; noise features reproduce it in the Gaussian model; a group-labeled validation set locates it within 0.07. |
 | E11 | K classes (toy K = 2/3/5/10, 10-class MNIST): `alpha*` within 0.0012 of the best in the toy; the gain from over-balancing shrinks with K (0.142 / 0.073 / 0.024 / 0.007 at q = 0) while under-balancing matters more. The 10-class CNN switches from the square to the digit gradually (halfway at alpha about 0.28 vs predicted 0.235). |
 
 Figures are in `figures/` (PDF for the report, PNG previews).
@@ -68,10 +70,16 @@ src/
   estimate_q.py       E9: estimate the test correlation q from unlabeled test data, then set the dial
   noisy_groups.py     E10: dial with noisy group labels (Prop. 4) and with groups inferred from ERM errors
   multiclass.py       E11: K-class dial (p_alpha = p - alpha(p - 1/K)); toy K=2/3/5/10 and 10-class MNIST CNN
+  feats.py            shared helpers for E12/E13 (load frozen features, E8 protocol, C grid)
+  extract_features.py frozen features for Waterbirds / CelebA (ResNet-50, ViT-B/16 SWAG, ...) -> data/<dataset>_<backbone>.npz
+  b_fair_qhat.py      E12: held-out q estimation (estimate on one half of the test set, evaluate on the other)
+  d_toy_highdim.py    E13 toy: Gaussian model plus d noise features; crossing vs residual-weighted agreement
+  d_real_ablation.py  E13 real: crossing vs C, training size and backbone on Waterbirds / CelebA
+  bd_figures.py       figures for E12/E13 (fig14_crossing, fig15_fair_qhat)
   analysis.py         summary tables, paired bootstrap CIs, all figures
   make_illustrations.py  data scatter, MNIST examples and pipeline illustrations (fig0_*)
-results/              CSV outputs of every experiment (results.csv, e3_*, e4_*, ... e13_*; *_summary.csv)
-figures/              fig0-fig13 (PDF for the report, PNG previews)
+results/              CSV outputs of every experiment (results.csv, e3_*, ... e13_*, b_fair_qhat_*, d_*; *_summary.csv)
+figures/              fig0-fig15 (PDF for the report, PNG previews)
 report/               main.tex, references.bib, NeurIPS style file, compiled main.pdf
 docs/                 Project_Results_Brief.pdf (Chinese results brief)
 slides/               presentation .pptx, speech script, Mock_QA.pdf, reweighting-dial.html demo
@@ -111,6 +119,11 @@ python src/noisy_groups.py --toy    # E10 toy -> results/e12_toy*.csv (~3 min)
 python src/noisy_groups.py --real waterbirds # E10 real (also: celeba) -> results/e12_<name>*.csv (30-60 min)
 python src/multiclass.py --toy       # E11 toy -> results/e13_multiclass_toy*.csv (~9 min)
 python src/multiclass.py --mnist     # E11 10-class MNIST CNN -> results/e13_multiclass_mnist.csv (~25 min CPU)
+python src/extract_features.py waterbirds PATH/TO/waterbirds --backbone resnet50   # also: celeba, --backbone vit_swag
+python src/b_fair_qhat.py waterbirds   # E12 (also: celeba) -> results/b_fair_qhat_*.csv
+python src/d_toy_highdim.py            # E13 toy -> results/d_toy_*.csv
+python src/d_real_ablation.py waterbirds --backbone resnet50   # E13 real (also: celeba; --backbone vit_swag; --cv 5)
+python src/bd_figures.py               # fig14_crossing, fig15_fair_qhat
 python src/analysis.py             # tables + figures/ (~40 s)
 ```
 
